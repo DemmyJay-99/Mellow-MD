@@ -52,6 +52,7 @@
     "node-cache": "^5.1.2",
     "node-catbox": "^4.2.0",
     "node-id3": "^0.2.9",
+    "node-webpmux": "^3.2.1",
     "patch-package": "^8.0.1",
     "pino": "^10.3.0",
     "pm2": "^7.1.1",
