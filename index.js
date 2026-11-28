@@ -59,7 +59,6 @@ const startBot = async () => {
       const message = await store.getMessage(msgId);
       return message || "";
     },
-    shouldSyncHistoryMessage: () => false,
     printQRInTerminal: false,
     cachedGroupMetadata: async (jid) => groupCache.get(jid),
     browser: Browsers.android("Mellow"),
