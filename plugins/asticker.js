@@ -5,6 +5,7 @@ import { hasAudio, toOpus, videoToWebp } from "../lib/ffmpeg.js";
 import { prepareWAMessageMedia, proto } from "@whiskeysockets/baileys";
 import os from "os";
 import store from "../lib/store.js";
+import { addStickerMeta } from "../lib/sticker.js";
 
 const STICKER_SECONDS = 15;
 
@@ -69,7 +70,7 @@ export default {
   usage:
     "Reply to a video with asticker to turn it into an audio sticker.\n" +
     "Or reply to a voice note / song with asticker to save its audio, then reply to any sticker with asticker to add it.",
-  aliases: ["astick"],
+  aliases: ["astick", "astik"],
   category: "Media",
   execute: async (sock, msg, args, mellow) => {
     const { chatID, quotedMessage, msgID, senderID } = mellow;
@@ -90,7 +91,7 @@ export default {
         }
         const videoBuffer = await fs.promises.readFile(filePath);
         const [webp, audioMessage] = await Promise.all([
-          videoToWebp(videoBuffer, STICKER_SECONDS),
+          addStickerMeta(await videoToWebp(videoBuffer, STICKER_SECONDS)),
           uploadVoice(sock, videoBuffer, STICKER_SECONDS),
         ]);
         const { stickerMessage } = await prepareWAMessageMedia({ sticker: webp }, { upload: sock.waUploadToServer });
