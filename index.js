@@ -148,36 +148,13 @@
 
 import { createStore, WaClient, createPinoLogger } from "zapo-js";
 import { createSqliteStore } from "@zapo-js/store-sqlite";
-import * as readline from "readline/promises";
 import fs from "fs";
-
-const rl = readline.createInterface({
-  input: process.stdin,
-  output: process.stdout
-});
-
-const getPhoneNumber = async () => {
-  try {
-    const phoneNumber = await rl.question("Enter your phone number: ");
-    console.log(`Hello, ${phoneNumber}!`);
-    return phoneNumber;
-  } catch (error) {
-    console.error("Error:", error);
-  }
-};
-
-const writePhoneNumber = async (phoneNumber) => {
-  const currentConfig = fs.existsSync("config.json") ? JSON.parse(fs.readFileSync("config.json", "utf8")) : {};
-  currentConfig.phoneNumber = phoneNumber;
-  fs.writeFileSync(".session_id", JSON.stringify(currentConfig, null, 2));
-}
+import { startPairingServer } from "./express/pair.js";
 
 const startBot = async () => {
-  const phoneNumber = await getPhoneNumber();
-  await writePhoneNumber(phoneNumber).then(()=> rl.close());
   const logger = await createPinoLogger({ level: "info", pretty: true });
   if (!fs.existsSync(".auth")) {
-    fs.mkdirSync(".auth");
+    fs.mkdirSync(".auth", { recursive: true });
   }
   const store = createStore({
     backends: {
@@ -209,10 +186,10 @@ const startBot = async () => {
     logger,
   );
 
-  client.on("auth_pairing_required", async () => {
-    const code = await client.auth.requestPairingCode(phoneNumber);
-    console.log("Enter on your phone:", code.match(/.{1,4}/g)?.join("-"));
-  });
+  // Load persisted credentials (or create a fresh set) so we can check
+  // whether this device has already been paired before connecting.
+  await client.auth.loadOrCreateCredentials();
+  const { registered } = client.getState();
 
   client.on("auth_paired", ({ credentials }) => {
     console.log("Paired as", credentials.meJid);
@@ -228,7 +205,20 @@ const startBot = async () => {
 
     await client.message.send(event.key.remoteJid, "pong");
   });
+
+  if (registered) {
+    console.log("Registered session found. Connecting...");
+  } else {
+    console.log("No registered session found. Starting the pairing server...");
+    await startPairingServer(client, {
+      port: Number(process.env.PAIR_PORT || process.env.PORT) || 3000,
+    });
+  }
+
   await client.connect();
 };
 
-startBot()
+startBot().catch((error) => {
+  console.error("Failed to start bot:", error);
+  process.exit(1);
+});
