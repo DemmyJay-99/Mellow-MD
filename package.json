@@ -31,7 +31,7 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.1.0",
-    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "@whiskeysockets/baileys": "^7.0.1",
     "axios": "^1.13.5",
     "better-sqlite3": "^12.10.1",
     "chalk": "^6.0.0",
