@@ -539,10 +539,10 @@
   dependencies:
     "@types/webidl-conversions" "*"
 
-"@whiskeysockets/baileys@^7.0.0-rc14":
-  version "7.0.0-rc14"
-  resolved "https://registry.npmjs.org/@whiskeysockets/baileys/-/baileys-7.0.0-rc14.tgz#dcedc871563833a7affe1190736dc8502521eb40"
-  integrity sha512-WK+X8ju8TPGxvWIsP8hrY6JB6FltYuFe+vsqKfjOYX25JObij9qLf2c3ZGdl1Q+vhFwbnT+AZmWAB5pTvzmSiQ==
+"@whiskeysockets/baileys@^7.0.1":
+  version "7.0.1"
+  resolved "https://registry.yarnpkg.com/@whiskeysockets/baileys/-/baileys-7.0.1.tgz#ebf552f780fa32d496861b769a0a9714952e7c54"
+  integrity sha512-/vQRGotMr9YprrKAYg3pBaGcWZIqhkiGP262aOOaRrsw22SrC/hCBXoBu3k6bCbKGi05FLqJcvqH6Ao0wymNZA==
   dependencies:
     "@cacheable/node-cache" "^1.4.0"
     "@hapi/boom" "^9.1.3"
@@ -2312,12 +2312,7 @@ node-id3@^0.2.9:
   dependencies:
     iconv-lite "0.6.2"
 
-node-webpmux@^3.1.0:
-  version "3.2.1"
-  resolved "https://registry.npmjs.org/node-webpmux/-/node-webpmux-3.2.1.tgz#d5a55fbb172baef186811f1aabd4c50498b779d7"
-  integrity sha512-MKgpq9nFgo44pIVNx/umD3nkqb2E8oqQTfmstVsfNdx9uV4cX7a4LqA+d8AZd3v5tgJXwENKUFsXNP3bRLP8nQ==
-
-node-webpmux@^3.2.1:
+node-webpmux@^3.1.0, node-webpmux@^3.2.1:
   version "3.2.1"
   resolved "https://registry.yarnpkg.com/node-webpmux/-/node-webpmux-3.2.1.tgz#d5a55fbb172baef186811f1aabd4c50498b779d7"
   integrity sha512-MKgpq9nFgo44pIVNx/umD3nkqb2E8oqQTfmstVsfNdx9uV4cX7a4LqA+d8AZd3v5tgJXwENKUFsXNP3bRLP8nQ==
