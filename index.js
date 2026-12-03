@@ -156,9 +156,10 @@ const startBot = async () => {
   if (!fs.existsSync(".auth")) {
     fs.mkdirSync(".auth", { recursive: true });
   }
+  const sqlite = createSqliteStore({ path: ".auth/state.sqlite", driver: "auto" });
   const store = createStore({
     backends: {
-      sqlite: createSqliteStore({ path: ".auth/state.sqlite", driver: "auto" }),
+      sqlite
     },
     providers: {
       auth: "sqlite",
@@ -169,7 +170,7 @@ const startBot = async () => {
       senderKey: "sqlite",
       appState: "sqlite",
       privacyToken: "sqlite",
-      messages: "sqlite",
+      messages: "memory",
       threads: "sqlite",
       contacts: "sqlite",
     },
@@ -186,8 +187,6 @@ const startBot = async () => {
     logger,
   );
 
-  // Load persisted credentials (or create a fresh set) so we can check
-  // whether this device has already been paired before connecting.
   await client.auth.loadOrCreateCredentials();
   const { registered } = client.getState();
 
