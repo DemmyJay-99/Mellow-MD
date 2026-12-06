@@ -4,7 +4,7 @@ configDotenv({
   path: "./config.env",
 });
 import { print } from "./lib/log.js";
-import { handleMessage } from "./lib/handlers.js";
+import { handleGroupUpdate, handleMessage } from "./lib/handlers.js";
 // import store from "./lib/store.js";
 // import { exec } from "child_process";
 import { pullLatestUpdates } from "./lib/update.js";
@@ -176,19 +176,9 @@ const startBot = async () => {
     },
     logger,
   );
-  const whatsapp = new whatsappClient(client, { store });
-  
-  client.on("message", async (event) => {
-    const message = whatsapp.normalizeMessage(event);
-    await handleMessage(whatsapp, { message });
-  });
 
   await client.auth.loadOrCreateCredentials();
   const { registered } = client.getState();
-
-  client.on("auth_paired", ({ credentials }) => {
-    print("info", "Paired as", credentials.meJid);
-  });
 
   if (registered) {
     print("info", "Connected");
@@ -198,17 +188,34 @@ const startBot = async () => {
       port: Number(process.env.PAIR_PORT || process.env.PORT) || 3000,
     });
   }
+  const whatsapp = new whatsappClient(client, { store });
 
-  await client.connect().then(async () => {
-    const text = await messagem();
-    const {connected} = client.getState();
-    if (connected) {
-      const user = client.getCredentials().meLid;
-      await whatsapp.sendMessage(user, { text });
-    }
-  }).catch((error) => {
-    print("error", "Failed to connect:" + error.message);
+  client.on("message", async (event) => {
+    const message = whatsapp.normalizeMessage(event);
+    await handleMessage(whatsapp, { message });
   });
+
+  client.on("group", async (update) => {
+    try {
+      await handleGroupUpdate(whatsapp, update);
+    } catch (error) {
+      print("error", "Error in group participants update handler: " + error.message);
+    }
+  });
+
+  await client
+    .connect()
+    .then(async () => {
+      const text = await messagem();
+      const { connected } = client.getState();
+      if (connected) {
+        const user = client.getCredentials().meLid;
+        await whatsapp.sendMessage(user, { text });
+      }
+    })
+    .catch((error) => {
+      print("error", "Failed to connect:" + error.message);
+    });
 };
 
 startBot().catch((error) => {
