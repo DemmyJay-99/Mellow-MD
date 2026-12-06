@@ -1,4 +1,3 @@
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
 import { isSenderAdmin } from "../lib/index.js";
 export default {
   name: "gpp",
@@ -23,11 +22,7 @@ export default {
       });
     }
     try {
-      const stream = await downloadContentFromMessage(media, "image");
-      let imageBuffer = Buffer.from([]);
-      for await (const chunk of stream) {
-        imageBuffer = Buffer.concat([imageBuffer, chunk]);
-      }
+      const imageBuffer = await sock.downloadBuffer(media);
       await sock.updateProfilePicture(chatID, imageBuffer);
     } catch (error) {
       console.error("Error updating group profile picture:", error);
