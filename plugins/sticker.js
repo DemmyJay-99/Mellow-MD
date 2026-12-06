@@ -12,7 +12,6 @@ export default {
   aliases: ["s"],
   execute: async (sock, msg, args, mellow = {}) => {
     const { createSticker } = await import("stickers-formatter");
-    const { downloadContentFromMessage } = await import("@whiskeysockets/baileys");
     const { chatID, quotedMessage, quotedMessageText, ctxInfo } = mellow;
     const mediaMessage = quotedMessage?.imageMessage || quotedMessage?.videoMessage || quotedMessage?.documentMessage;
     let sticker;
@@ -24,7 +23,7 @@ export default {
       let type = quotedMessage?.imageMessage ? "image" : quotedMessage?.videoMessage ? "video" : "document";
       const isVideo = type === "video";
       // const isGif = quotedMessage?.videoMessage?.gifPlayback;
-      const stream = await downloadContentFromMessage(mediaMessage, type);
+      const stream = await sock.downloadContentFromMessage(mediaMessage, type);
       const chunks = [];
       for await (const chunk of stream) {
         chunks.push(chunk);

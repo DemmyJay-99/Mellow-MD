@@ -47,30 +47,14 @@ export const handleStatusUpdates = async (sock, status) => {
       const imageMessage = status.message?.imageMessage;
       const videoMessage = status.message?.videoMessage;
       const audioMessage = status.message?.audioMessage;
-      const { downloadContentFromMessage } = await import("@whiskeysockets/baileys");
       if (imageMessage) {
-        const stream = await downloadContentFromMessage(imageMessage, "image");
-        const buffer = [];
-        for await (const chunk of stream) {
-          buffer.push(chunk);
-        }
-        const imageBuffer = Buffer.concat(buffer);
+        const imageBuffer = await sock.downloadBuffer(imageMessage);
         await sock.sendMessage(dlJid, { image: imageBuffer, caption: textMessage || "" }, { quoted: status });
       } else if (videoMessage) {
-        const stream = await downloadContentFromMessage(videoMessage, "video");
-        const buffer = [];
-        for await (const chunk of stream) {
-          buffer.push(chunk);
-        }
-        const videoBuffer = Buffer.concat(buffer);
+        const videoBuffer = await sock.downloadBuffer(videoMessage);
         await sock.sendMessage(dlJid, { video: videoBuffer, caption: textMessage || "" }, { quoted: status });
       } else if (audioMessage) {
-        const stream = await downloadContentFromMessage(audioMessage, "audio");
-        const buffer = [];
-        for await (const chunk of stream) {
-          buffer.push(chunk);
-        }
-        const audioBuffer = Buffer.concat(buffer);
+        const audioBuffer = await sock.downloadBuffer(audioMessage);
         await sock.sendMessage(dlJid, { audio: audioBuffer, caption: textMessage || "" }, { quoted: status });
       } else {
         await sock.sendMessage(dlJid, { text: textMessage }, { quoted: status });

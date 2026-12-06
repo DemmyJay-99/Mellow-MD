@@ -187,13 +187,13 @@ const startBot = async () => {
   const { registered } = client.getState();
 
   client.on("auth_paired", ({ credentials }) => {
-    console.log("Paired as", credentials.meJid);
+    print("info", "Paired as", credentials.meJid);
   });
 
   if (registered) {
-    console.log("Registered session found. Connecting...");
+    print("info", "Connected");
   } else {
-    console.log("No registered session found. Starting the pairing server...");
+    print("error", "No registered session found. Starting the pairing server...");
     await startPairingServer(client, {
       port: Number(process.env.PAIR_PORT || process.env.PORT) || 3000,
     });
@@ -207,12 +207,11 @@ const startBot = async () => {
       await whatsapp.sendMessage(user, { text });
     }
   }).catch((error) => {
-    console.error("Failed to connect:", error);
-    process.exit(1);
+    print("error", "Failed to connect:" + error.message);
   });
 };
 
 startBot().catch((error) => {
-  console.error("Failed to start bot:", error);
+  print("error", "Failed to start bot:" + error.message);
   process.exit(1);
 });

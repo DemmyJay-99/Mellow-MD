@@ -1,4 +1,3 @@
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
 import { StickerTypes, createSticker } from "stickers-formatter";
 
 export default {
@@ -24,12 +23,7 @@ export default {
     const [stickerNameRaw, stickerAuthorRaw] = (process.env.STICKER_PACKNAME || "").split(",");
     const stickerName = args[0] || stickerNameRaw || "Mellow MD";
     const author = args[1] || stickerAuthorRaw || "Mellow";
-    const stream = await downloadContentFromMessage(sticker, "sticker");
-    const chunks = [];
-    for await (const chunk of stream) {
-      chunks.push(chunk);
-    }
-    const buffer = Buffer.concat(chunks);
+    const buffer = await sock.downloadBuffer({ stickerMessage: sticker });
     const newSticker = await createSticker(buffer, {
       pack: stickerName,
       author: author,

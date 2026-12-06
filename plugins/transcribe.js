@@ -1,5 +1,4 @@
 import { transcribeAudio } from "../lib/transcribe.js";
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
 export default {
   name: "transcribe",
   description: "Transcribes voice notes",
@@ -18,7 +17,7 @@ export default {
       });
     }
     try {
-      const stream = await downloadContentFromMessage(audioMessage, "audio");
+      const stream = await sock.downloadContentFromMessage(audioMessage, "audio");
       const transcript = await transcribeAudio(stream);
       await sock.sendMessage(chatID, { text: transcript });
     } catch (error) {

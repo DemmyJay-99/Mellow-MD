@@ -36,11 +36,9 @@ export default {
         });
       }
 
-      const { downloadContentFromMessage } = await import("@whiskeysockets/baileys");
-
       const type = mediaType.replace("Message", "").toLowerCase();
 
-      const stream = await downloadContentFromMessage(media, type);
+      const stream = await sock.downloadContentFromMessage(media, type);
 
       let buffer = Buffer.from([]);
       for await (const chunk of stream) {

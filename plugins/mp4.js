@@ -14,8 +14,8 @@ export default {
       });
     }
     try {
-      const { downloadContentFromMessage } = await import("@whiskeysockets/baileys");
-      const stream = await downloadContentFromMessage(mediaMessage, "video");
+      const type = quotedMessage?.videoMessage ? "video" : "document";
+      const stream = await sock.downloadContentFromMessage(mediaMessage, type);
       const chunks = [];
       for await (const chunk of stream) {
         chunks.push(chunk);

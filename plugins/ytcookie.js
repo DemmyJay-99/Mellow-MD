@@ -1,6 +1,5 @@
 import { createWriteStream } from "fs";
 import { pipeline } from "stream/promises";
-import { downloadContentFromMessage } from "@whiskeysockets/baileys";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -20,7 +19,7 @@ export default {
     if (!isCookieFile) {
       return await sock.sendMessage(chatID, { text: 'Reply to your exported "cookies.txt" file' });
     }
-    const stream = await downloadContentFromMessage(quotedMessage.documentMessage, "document");
+    const stream = await sock.downloadContentFromMessage(quotedMessage.documentMessage, "document");
     const filepath = path.join(__dirname, "../", "cookies.txt");
     await pipeline(stream, createWriteStream(filepath));
   },

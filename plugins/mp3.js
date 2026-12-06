@@ -13,12 +13,11 @@ export default {
           text: "Reply to a video or document message.",
         });
       }
-      const { downloadContentFromMessage } = await import("@whiskeysockets/baileys");
       let type;
       if (quotedMessage?.videoMessage) type = "video";
       else if (quotedMessage?.documentMessage) type = "document";
       else if (quotedMessage?.audioMessage) type = "audio";
-      const stream = await downloadContentFromMessage(mediaMessage, type);
+      const stream = await sock.downloadContentFromMessage(mediaMessage, type);
       const chunks = [];
       for await (const chunk of stream) {
         chunks.push(chunk);
