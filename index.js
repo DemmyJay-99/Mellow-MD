@@ -1,38 +1,28 @@
-// import {
-//   useMultiFileAuthState,
-//   DisconnectReason,
-//   makeCacheableSignalKeyStore,
-//   makeWASocket,
-//   Browsers,
-// } from "@whiskeysockets/baileys";
-// import { configDotenv } from "dotenv";
-// configDotenv({
-//   quiet: true,
-//   path: "./config.env",
-// });
-// import pino from "pino";
-// import { print } from "./lib/log.js";
-// import { initSession, validateCreds } from "./lib/session.js";
-// import { handleGroupUpdate, handleMessage } from "./lib/handlers.js";
+import { configDotenv } from "dotenv";
+configDotenv({
+  quiet: true,
+  path: "./config.env",
+});
+import { print } from "./lib/log.js";
+import { handleMessage } from "./lib/handlers.js";
 // import store from "./lib/store.js";
 // import { exec } from "child_process";
-// import { pullLatestUpdates } from "./lib/update.js";
+import { pullLatestUpdates } from "./lib/update.js";
 // import { explicitLog } from "./lib/log.js";
-// import messagem from "./lib/message.js";
+import messagem from "./lib/message.js";
 // import { groupCache } from "./lib/index.js";
-// if (process.env.AUTO_UPDATE_BOT !== "true") {
-//   print("info", "Auto-update is disabled.");
-// } else {
-//   await pullLatestUpdates().catch(() => print("error", "Error checking for updates"));
-// }
-// setInterval(
-//   async () => {
-//     await pullLatestUpdates().catch(() => print("error", "Error checking for updates"));
-//   },
-//   1000 * 60 * 60 * 24,
-// );
+if (process.env.AUTO_UPDATE_BOT !== "true") {
+  print("info", "Auto-update is disabled.");
+} else {
+  await pullLatestUpdates().catch(() => print("error", "Error checking for updates"));
+}
+setInterval(
+  async () => {
+    await pullLatestUpdates().catch(() => print("error", "Error checking for updates"));
+  },
+  1000 * 60 * 60 * 24,
+);
 // let hasSent = false;
-// let sock;
 // let isRestarting = false;
 
 // const startBot = async () => {
@@ -145,21 +135,21 @@
 // };
 
 // startBot();
-
+import whatsappClient from "./lib/adapters.js";
 import { createStore, WaClient, createPinoLogger } from "zapo-js";
 import { createSqliteStore } from "@zapo-js/store-sqlite";
 import fs from "fs";
 import { startPairingServer } from "./express/pair.js";
 
 const startBot = async () => {
-  const logger = await createPinoLogger({ level: "info", pretty: true });
+  const logger = await createPinoLogger({ level: "error", pretty: true });
   if (!fs.existsSync(".auth")) {
     fs.mkdirSync(".auth", { recursive: true });
   }
   const sqlite = createSqliteStore({ path: ".auth/state.sqlite", driver: "auto" });
   const store = createStore({
     backends: {
-      sqlite
+      sqlite,
     },
     providers: {
       auth: "sqlite",
@@ -186,23 +176,18 @@ const startBot = async () => {
     },
     logger,
   );
+  const whatsapp = new whatsappClient(client, { store });
+  
+  client.on("message", async (event) => {
+    const message = whatsapp.normalizeMessage(event);
+    await handleMessage(whatsapp, { message });
+  });
 
   await client.auth.loadOrCreateCredentials();
   const { registered } = client.getState();
 
   client.on("auth_paired", ({ credentials }) => {
     console.log("Paired as", credentials.meJid);
-  });
-
-  function extractText(message) {
-    return message?.conversation ?? message?.extendedTextMessage?.text ?? undefined;
-  }
-
-  client.on("message", async (event) => {
-    const text = extractText(event.message);
-    if (text?.trim().toLowerCase() !== "ping") return;
-
-    await client.message.send(event.key.remoteJid, "pong");
   });
 
   if (registered) {
@@ -214,7 +199,17 @@ const startBot = async () => {
     });
   }
 
-  await client.connect();
+  await client.connect().then(async () => {
+    const text = await messagem();
+    const {connected} = client.getState();
+    if (connected) {
+      const user = client.getCredentials().meLid;
+      await whatsapp.sendMessage(user, { text });
+    }
+  }).catch((error) => {
+    console.error("Failed to connect:", error);
+    process.exit(1);
+  });
 };
 
 startBot().catch((error) => {
