@@ -80,7 +80,7 @@ export default {
   category: "Group",
   usage: "antilink on|off|set <warn|kick|delete>",
   aliases: ["alink"],
-  execute: async (sock, msg, args, mellow) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

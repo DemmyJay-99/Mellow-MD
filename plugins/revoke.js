@@ -5,7 +5,7 @@ export default {
   description: "Revoke group invite link",
   category: "Group",
   usage: "revoke",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

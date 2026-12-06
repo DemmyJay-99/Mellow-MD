@@ -6,7 +6,7 @@ export default {
   category: "Downloaders",
   usage: "fb <fb URL> (or reply to a message with the URL)",
   aliases: ["fbdl", "facebook", "facebookdl"],
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { quotedMessage, quotedMessageText, chatID, quotedLink } = mellow;
     let url;
     if (args[0]) {
@@ -22,7 +22,7 @@ export default {
     }
     function isFb(url) {
       const fbRegex = new RegExp(
-        /https?:\/\/(www\.)?facebook\.com\/(share\/v\/[A-Za-z0-9]+\/?|[^\/]+\/videos\/\d+|watch\/\?v=\d+)/i,
+        /https?:\/\/(www\.)?facebook\.com\/(share\/v\/[A-Za-z0-9]+\/?|[^/]+\/videos\/\d+|watch\/\?v=\d+)/i,
       );
       return fbRegex.test(url);
     }

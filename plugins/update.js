@@ -7,7 +7,7 @@ export default {
   category: "Bot",
   usage: "update(to check for updates), update now (to update immediately)",
   ownerOnly: true,
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg, args }) => {
     try {
       if (args[0] === "now") {
         const { updated } = await pullLatestUpdates();

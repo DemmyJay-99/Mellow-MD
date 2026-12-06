@@ -49,7 +49,7 @@ export default {
     "Or reply to a voice note / song with asticker to save its audio, then reply to any sticker with asticker to add it.",
   aliases: ["astick", "astik"],
   category: "Media",
-  execute: async (sock, msg, args, mellow) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, quotedMessage, msgID, senderID } = mellow;
     const key = `${chatID}:${senderID}`;
 

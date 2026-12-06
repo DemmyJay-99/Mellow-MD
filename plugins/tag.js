@@ -3,7 +3,7 @@ export default {
   description: "Tag all members",
   category: "Group",
   usage: "tag all|admins|nonadmins or reply to a message with tag",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, chatIDisGroup, quotedMessageText } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

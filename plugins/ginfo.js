@@ -5,7 +5,7 @@ export default {
   description: "Get group info",
   category: "Group",
   usage: "ginfo <optional group jid>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, chatIDisGroup } = mellow;
     const jid = args[0] && isGroup(args[0]) ? args[0] : chatIDisGroup ? chatID : null;
     if (!jid) {

@@ -29,7 +29,7 @@ export default {
   description: "Toggle welcome messages for new group members",
   category: "Group",
   usage: "welcome <on|off>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

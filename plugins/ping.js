@@ -4,7 +4,7 @@ export default {
   category: "Utility",
   usage: "ping",
   aliases: ["p", "pong", "latency"],
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg }) => {
     const start = Date.now();
     await sock.sendMessage(msg.key.remoteJid, { text: "Pong!" });
     const latency = Date.now() - start;

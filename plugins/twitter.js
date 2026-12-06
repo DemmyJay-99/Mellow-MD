@@ -11,7 +11,7 @@ export default {
   usage: ".twitter <url> or reply to a Twitter video url with .twitter",
   aliases: ["tw", "twitterdl", "xdl", "twdl", "xitter"],
   category: "Downloaders",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { quotedMessage, quotedMessageText, chatID, quotedLink } = mellow;
     let url;
     if (args[0]) {

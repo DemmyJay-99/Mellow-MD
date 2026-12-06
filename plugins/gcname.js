@@ -5,7 +5,7 @@ export default {
   description: "Change the group name",
   category: "Group",
   usage: "gcname <new name>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, msg, args, ...mellow }) => {
     const { chatID, senderID, chatIDisGroup, botID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

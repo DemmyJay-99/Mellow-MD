@@ -5,7 +5,7 @@ export default {
   description: "Convert video to mp4 format",
   usage: ".mp4 <video> or reply to a video with .mp4",
   category: "Media",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, msg, ...mellow }) => {
     const { quotedMessage, chatID } = mellow;
     const mediaMessage = quotedMessage?.videoMessage || quotedMessage?.documentMessage;
     if (!mediaMessage) {

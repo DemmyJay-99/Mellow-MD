@@ -8,7 +8,7 @@ export default {
   usage: "restart",
   aliases: ["reboot", "reload", "rs"],
   ownerOnly: true,
-  execute: async (sock, msg, agrs, mellow = {}) => {
+  execute: async ({ sock, msg, ...mellow }) => {
     const { chatID, fromMe, senderID } = mellow;
     const isOwner = fromMe || isSudo(senderID);
     if (!isOwner) return;

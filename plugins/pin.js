@@ -7,7 +7,7 @@ export default {
   description: "Pin a message to the chat",
   usage: "Reply to a message with pin <time in days>",
   category: "Group",
-  async execute(sock, msg, args, mellow) {
+  async execute({ sock, args, ...mellow }) {
     const { chatID, chatIDisGroup, senderID, botID, ctxInfo, quotedMessage } = mellow;
     if (!quotedMessage) {
       await sock.sendMessage(chatID, { text: "Please reply to a message to pin it." });

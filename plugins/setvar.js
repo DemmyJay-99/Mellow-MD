@@ -7,7 +7,7 @@ export default {
   usage: "setvar <variable>=<value>",
   aliases: ["addvar", "updatevar", "setenv", "avar"],
   ownerOnly: true,
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg, args }) => {
     const fullText = args.join(" ");
     const equalIndex = fullText.indexOf("=");
 

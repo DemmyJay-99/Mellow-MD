@@ -7,7 +7,7 @@ export default {
   description: "Send GIFs",
   category: "Downloaders",
   usage: "gif <search term> [count]",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
     const last = Number(args.at(-1));
     const hasCount = Number.isInteger(last) && last > 0;

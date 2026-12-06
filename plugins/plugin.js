@@ -15,7 +15,7 @@ export default {
   category: "Bot",
   aliases: ["install"],
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, quotedMessageText } = mellow;
     const text = args[0] || quotedMessageText;
     if (!text) {

@@ -7,7 +7,7 @@ export default {
   description: "Warn a user",
   category: "Group",
   usage: "warn <@user>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID, ctxInfo } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

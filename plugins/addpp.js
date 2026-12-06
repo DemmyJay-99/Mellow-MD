@@ -3,7 +3,7 @@ export default {
   description: "Add profile picture",
   category: "Owner",
   usage: "Reply to an image with .addpp",
-  execute: async (client, msg, args, mellow = {}) => {
+  execute: async ({ client, ...mellow }) => {
     const { chatID, quotedMessage, botID } = mellow;
     try {
       const media = quotedMessage?.imageMessage;

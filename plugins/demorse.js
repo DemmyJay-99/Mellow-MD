@@ -5,7 +5,7 @@ export default {
   description: "Convert morse code to text",
   category: "Fun",
   usage: "demorse <morse code>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { quotedMessage, quotedMessageText, chatID } = mellow;
     try {
       let text;

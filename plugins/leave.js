@@ -5,7 +5,7 @@ export default {
   usage: "leave",
   aliases: ["exit", "part", "leavegroup", "left"],
   ownerOnly: true,
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg }) => {
     const jid = msg.key.remoteJid;
     if (!jid.endsWith("@g.us")) {
       await sock.sendMessage(jid, { text: "This command only works in groups." });

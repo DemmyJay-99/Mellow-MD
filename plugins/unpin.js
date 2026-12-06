@@ -7,7 +7,7 @@ export default {
   description: "Unpin a message",
   usage: "Reply to a message with pin <time in days>",
   category: "Group",
-  execute: async (sock, msg, args, mellow) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, quotedMessage, senderID, botID, ctxInfo } = mellow;
     if (!quotedMessage) {
       await sock.sendMessage(chatID, { text: "Please reply to a message to unpin it." });

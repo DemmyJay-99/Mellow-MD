@@ -6,7 +6,7 @@ export default {
   category: "Vars",
   usage: "allvars",
   ownerOnly: true,
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg }) => {
     const vars = await allvars();
     const text = Object.entries(vars)
       .map(([key, value]) => `${key} = ${value}`)

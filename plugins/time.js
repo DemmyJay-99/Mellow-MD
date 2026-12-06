@@ -7,7 +7,7 @@ export default {
   description: "Check the current time",
   category: "Utility",
   usage: "time",
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg, args }) => {
     dayjs.extend(utc);
     dayjs.extend(timezone);
     let TZ;

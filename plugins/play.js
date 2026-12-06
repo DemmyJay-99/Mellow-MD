@@ -10,7 +10,7 @@ export default {
   description: "Search and download a song from YouTube",
   category: "Downloaders",
   usage: ".play <song name>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
     const query = args.join(" ");
     if (!query) {

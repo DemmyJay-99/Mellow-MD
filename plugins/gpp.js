@@ -4,7 +4,7 @@ export default {
   description: "Set group profile picture",
   category: "Group",
   usage: "Reply to an image with .gpp",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, quotedMessage, senderID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

@@ -6,7 +6,7 @@ export default {
   category: "Owner",
   usage: ".aza",
   aliases: ["bank", "bankinfo", "bankdetails"],
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID } = mellow;
     const { bank, number, AccName } = config.aza;
     const text =

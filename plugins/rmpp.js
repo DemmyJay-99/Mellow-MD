@@ -3,7 +3,7 @@ export default {
   description: "Remove profile picture",
   category: "Owner",
   usage: "rmpp",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, botID, senderID } = mellow;
     if (!chatIDisGroup && senderID === botID) {
       await sock.removeProfilePicture(botID);

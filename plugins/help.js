@@ -1,15 +1,11 @@
-import path from "path";
-import { fileURLToPath } from "url";
 import { commandHandler } from "../lib/command.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 export default {
   name: "help",
   description: "Get help for commands",
   category: "General",
   usage: "help to get a list of all commands, or help <command> to get help for a specific command",
-  execute: async (sock, msg, args, mellow) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
     const plugins = await commandHandler.getPlugins();
 

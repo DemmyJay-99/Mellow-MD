@@ -12,7 +12,7 @@ export default {
   usage: "Reply to a cookies.txt file",
   category: "Owner",
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { quotedMessage, chatID } = mellow;
     const isCookieFile =
       quotedMessage && quotedMessage.documentMessage && quotedMessage.documentMessage.fileName === "cookies.txt";

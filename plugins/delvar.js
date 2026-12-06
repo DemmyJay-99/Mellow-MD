@@ -7,7 +7,7 @@ export default {
   usage: "delvar <variable>",
   aliases: ["deletevar", "removevar", "unsetvar", "dvar"],
   ownerOnly: true,
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg, args }) => {
     const variable = args[0];
     if (!variable) {
       await sock.sendMessage(msg.key.remoteJid, { text: "Please provide a variable." });

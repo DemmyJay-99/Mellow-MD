@@ -3,7 +3,7 @@ export default {
   description: "Reveal a quoted view-once media",
   category: "Media",
   usage: "Reply to a view-once message with .vv || .vv me (to send to yourself)",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, quotedMessage, botID } = mellow;
     try {
       if (!quotedMessage) {

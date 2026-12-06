@@ -10,7 +10,7 @@ export default {
   category: "Media",
   usage: "Reply to an image or video message with .sticker",
   aliases: ["s"],
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, msg, ...mellow }) => {
     const { createSticker } = await import("stickers-formatter");
     const { chatID, quotedMessage, quotedMessageText, ctxInfo } = mellow;
     const mediaMessage = quotedMessage?.imageMessage || quotedMessage?.videoMessage || quotedMessage?.documentMessage;

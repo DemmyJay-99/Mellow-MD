@@ -17,7 +17,7 @@ export default {
   description: "List all available commands",
   category: "General",
   usage: "menu",
-  execute: async (sock, msg, args, mellow) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, pushname } = mellow;
     const cmds = commandHandler.getCommands() || [];
     if (cmds.length === 0) {

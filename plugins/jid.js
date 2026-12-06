@@ -5,7 +5,7 @@ export default {
   description: "Get the JID of a user",
   category: "Dev",
   usage: "jid",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup } = mellow;
     if (chatIDisGroup) {
       return sock.sendMessage(chatID, {

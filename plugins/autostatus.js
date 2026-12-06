@@ -72,7 +72,7 @@ export default {
   usage: "autostatus dl on|off autostatus view on|off autostatus like on|off autostatus",
   aliases: ["astatus", "as"],
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
     const action = args[0];
     if (!action) {

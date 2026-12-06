@@ -8,7 +8,7 @@ export default {
   description: "Download YouTube videos",
   usage: ".ytv <url> or reply to a YouTube video link with .ytv",
   category: "Downloaders",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { quotedMessageText, chatID, quotedLink, quotedMessage } = mellow;
     let url;
     if (args[0]) {

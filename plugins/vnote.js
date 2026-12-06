@@ -4,7 +4,7 @@ export default {
   description: "Convert audio/video to vnote",
   category: "Media",
   usage: "Reply to a video or document message with .mp3 to convert it to MP3",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, msg, ...mellow }) => {
     const { quotedMessage, chatID } = mellow;
     try {
       const mediaMessage = quotedMessage?.videoMessage || quotedMessage?.documentMessage || quotedMessage?.audioMessage;

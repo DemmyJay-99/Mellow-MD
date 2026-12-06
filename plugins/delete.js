@@ -7,7 +7,7 @@ export default {
   category: "Utility",
   usage: "Reply to a message with delete",
   aliases: ["dlt"],
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID, botID, ctxInfo } = mellow;
     try {
       if (!ctxInfo) {

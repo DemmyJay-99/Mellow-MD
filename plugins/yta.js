@@ -7,7 +7,7 @@ export default {
   description: "Download YouTube audio",
   usage: ".yta <url> or reply to a YouTube video link with .yta",
   category: "Downloaders",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { quotedMessageText, chatID, quotedMessage, quotedLink } = mellow;
     let url;
     if (args[0]) {

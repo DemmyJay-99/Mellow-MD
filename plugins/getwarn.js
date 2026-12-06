@@ -6,7 +6,7 @@ export default {
   description: "Get the number of warnings a user has",
   category: "Group",
   usage: ".getwarn @user",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID, ctxInfo } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

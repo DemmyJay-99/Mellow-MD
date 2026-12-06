@@ -6,7 +6,7 @@ export default {
   category: "Group",
   aliases: ["silence"],
   usage: "mute <Time in minutes>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, senderID, botID, chatIDisGroup } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, { text: "This command only works in groups." });

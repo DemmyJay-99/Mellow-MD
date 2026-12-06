@@ -5,7 +5,7 @@ export default {
   description: "Unmute the group",
   category: "Group",
   usage: "unmute",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, senderID, botID, chatIDisGroup } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, { text: "This command only works in groups." });

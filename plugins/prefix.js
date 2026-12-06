@@ -7,7 +7,7 @@ export default {
   usage: "prefix <new prefix>",
   category: "Owner",
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
     const prefixes = args;
     if (!prefixes || prefixes.length === 0) {

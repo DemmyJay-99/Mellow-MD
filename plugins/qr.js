@@ -5,7 +5,7 @@ export default {
   description: "Generate QR code",
   category: "Tools",
   usage: "qr <text>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { quotedMessageText, chatID } = mellow;
     try {
       let text;

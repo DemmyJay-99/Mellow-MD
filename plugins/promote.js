@@ -6,7 +6,7 @@ export default {
   category: "Group",
   usage: "Reply to a user or mention them.",
   aliases: ["promoteuser", "makeadmin", "prom"],
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID, ctxInfo, botID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

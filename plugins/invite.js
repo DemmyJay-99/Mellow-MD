@@ -3,7 +3,7 @@ export default {
   description: "Get group invite link",
   category: "Group",
   usage: "invite",
-  execute: async (sock, msg) => {
+  execute: async ({ sock, msg }) => {
     const remoteJid = msg.key.remoteJid;
 
     if (!remoteJid?.endsWith("@g.us")) {

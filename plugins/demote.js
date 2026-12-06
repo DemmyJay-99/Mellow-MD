@@ -5,7 +5,7 @@ export default {
   description: "Demote a user",
   category: "Group",
   usage: "Reply to a user or mention them.",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID, botID, ctxInfo } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

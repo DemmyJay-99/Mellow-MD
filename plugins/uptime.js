@@ -3,7 +3,7 @@ export default {
   description: "Check the bot's uptime",
   category: "Utility",
   usage: "uptime",
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg }) => {
     const uptime = process.uptime();
     function formatSeconds(totalSeconds) {
       const days = Math.floor(totalSeconds / 86400);

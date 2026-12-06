@@ -3,7 +3,7 @@ export default {
   description: "Get the LID of a user",
   category: "Dev",
   usage: "lid",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, chatIDisGroup } = mellow;
     if (chatIDisGroup) {
       return sock.sendMessage(chatID, {

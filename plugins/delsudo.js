@@ -8,7 +8,7 @@ export default {
   usage: "Reply to a user or mention one.",
   aliases: ["removesudo", "unsudo", "dsudo"],
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, ctxInfo } = mellow;
     const sudoPath = "./data/sudo.json";
     const sudoUsers = await loadSudoUsers();

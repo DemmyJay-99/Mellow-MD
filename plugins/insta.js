@@ -10,7 +10,7 @@ export default {
   category: "Downloaders",
   usage: "insta <Insta URL> (or reply to a message with the URL)",
   aliases: ["ig", "igdl"],
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { quotedMessage, quotedMessageText, chatID, quotedLink } = mellow;
     let url;
     if (args[0]) {

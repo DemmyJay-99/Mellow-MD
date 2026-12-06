@@ -3,7 +3,7 @@ export default {
   description: "Edit quoted message",
   category: "Utility",
   usage: "Reply to a message with edit",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, ctxInfo } = mellow;
     if (!ctxInfo) {
       return await sock.sendMessage(chatID, { text: "Reply to a message with edit" });

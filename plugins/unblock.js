@@ -4,7 +4,7 @@ export default {
   category: "Owner",
   usage: "Reply to a user, mention them, or use `.unblock <number>`.",
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, ctxInfo } = mellow;
     let targetJid;
     if (ctxInfo?.participant) {

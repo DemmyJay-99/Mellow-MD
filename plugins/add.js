@@ -5,7 +5,7 @@ export default {
   description: "Add a user to the group",
   category: "Group",
   usage: ".add <number> ",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, msg, args, ...mellow }) => {
     const { quotedMessageText, chatID, chatIDisGroup } = mellow;
 
     if (!chatIDisGroup) {

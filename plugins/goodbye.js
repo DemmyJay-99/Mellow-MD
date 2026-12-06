@@ -28,7 +28,7 @@ export default {
   description: "Toggle goodbye messages for leaving group members",
   category: "Group",
   usage: "goodbye <on|off>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, chatIDisGroup, senderID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

@@ -5,7 +5,7 @@ export default {
   usage: "reply to an audio message with transcribe",
   category: "Tools",
   aliases: ["ts"],
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, ...mellow }) => {
     const { chatID, quotedMessage } = mellow;
     const audioMessage = quotedMessage?.audioMessage;
     if (!audioMessage) {

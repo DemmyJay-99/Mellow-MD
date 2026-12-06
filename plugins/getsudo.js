@@ -5,7 +5,7 @@ export default {
   description: "Get sudo users",
   category: "Sudo",
   usage: "getsudo",
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg }) => {
     const chatID = msg.key.remoteJid;
     const sudo = JSON.parse(fs.readFileSync("./data/sudo.json") || "[]");
     const sudoUsers = sudo.map((user) => `${user}`).join("\n");

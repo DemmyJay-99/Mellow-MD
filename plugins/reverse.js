@@ -5,7 +5,7 @@ export default {
   description: "Reverse video or audio",
   category: "Media",
   usage: "Reply to a video or audio with .reverse",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, msg, ...mellow }) => {
     const { quotedMessage } = mellow;
     const mediaMessage = quotedMessage?.videoMessage || quotedMessage?.audioMessage;
     if (!mediaMessage) {

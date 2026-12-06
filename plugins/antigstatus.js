@@ -1,5 +1,5 @@
 import { getWarns, setWarns, isSenderAdmin, getAntigStatus, setAntigStatus } from "../lib/index.js";
-import { explicitLog, print } from "../lib/log.js";
+import { explicitLog } from "../lib/log.js";
 
 export const handleGroupStatusMentionMessage = async (sock, chatID, senderID, msgID, botID) => {
   if (senderID === botID) return;
@@ -71,7 +71,7 @@ export default {
   usage: "antigstatus on|off|set <warn|kick|delete>",
   category: "Group",
   aliases: ["agstatus"],
-  execute: async function (sock, msg, args, mellow = {}) {
+  execute: async function ({ sock, args, ...mellow }) {
     const { chatID, chatIDisGroup, senderID } = mellow;
     if (!chatIDisGroup) {
       return sock.sendMessage(chatID, {

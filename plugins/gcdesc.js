@@ -4,7 +4,7 @@ export default {
   description: "Change the group description",
   category: "Group",
   usage: "gcdesc <new description>",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, senderID, botID } = mellow;
     if (!chatID.endsWith("@g.us")) {
       return sock.sendMessage(chatID, {

@@ -126,7 +126,7 @@ export default {
   usage: "antidelete <me|jid|off>",
   aliases: ["antidel", "adel"],
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
     const action = args[0];
     if (!action) {

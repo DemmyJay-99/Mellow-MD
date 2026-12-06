@@ -5,7 +5,7 @@ export default {
   description: "Change the sticker by updating it's metadata",
   usage: "Reply to a sticker with .take",
   category: "Media",
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, quotedMessage } = mellow;
     if (!quotedMessage) {
       await sock.sendMessage(chatID, {

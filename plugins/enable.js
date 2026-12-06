@@ -6,7 +6,7 @@ export default {
   category: "Group",
   usage: "enable <command>",
   ownerOnly: true,
-  execute: async (sock, msg, args, mellow = {}) => {
+  execute: async ({ sock, args, ...mellow }) => {
     const { chatID, chatIDisGroup } = mellow;
     if (!chatIDisGroup) {
       return await sock.sendMessage(chatID, { text: "This command can only be used in groups" });

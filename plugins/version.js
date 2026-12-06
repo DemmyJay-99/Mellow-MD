@@ -6,7 +6,7 @@ export default {
   description: "Check the bot's current version",
   category: "Bot",
   usage: "version",
-  execute: async (sock, msg, args) => {
+  execute: async ({ sock, msg }) => {
     await sock.sendMessage(msg.key.remoteJid, { text: `Mellow MD Version: ${version}` });
   },
 };
