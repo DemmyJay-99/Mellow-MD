@@ -3,7 +3,7 @@ configDotenv({
   quiet: true,
   path: "./config.env",
 });
-import { explicitLog, print } from "./lib/log.js";
+import { print } from "./lib/log.js";
 import { handleGroupUpdate, handleMessage } from "./lib/handlers.js";
 import { pullLatestUpdates } from "./lib/update.js";
 import messagem from "./lib/message.js";
@@ -11,7 +11,10 @@ import whatsappClient from "./lib/adapters.js";
 import { createStore, WaClient, createPinoLogger } from "zapo-js";
 import { createSqliteStore } from "@zapo-js/store-sqlite";
 import fs from "fs";
-import { startPairingServer } from "./express/pair.js";
+import { startPairingHub } from "./express/pair.js";
+import { loadSessions, resolveAuthDb } from "./lib/sessions.js";
+
+const STORE_NAMESPACE = "default";
 
 if (process.env.AUTO_UPDATE_BOT !== "true") {
   print("info", "Auto-update is disabled.");
@@ -25,12 +28,12 @@ setInterval(
   1000 * 60 * 60 * 24,
 );
 
-const startBot = async () => {
-  const logger = await createPinoLogger({ level: "error", pretty: true });
-  if (!fs.existsSync(".auth")) {
-    fs.mkdirSync(".auth", { recursive: true });
-  }
-  const sqlite = createSqliteStore({ path: ".auth/state.sqlite", driver: "auto" });
+async function createSession(session, logger) {
+  const { id } = session;
+  const log = (type, message) => print(type, `[${id}] ${message}`);
+
+  const authDb = resolveAuthDb(id);
+  const sqlite = createSqliteStore({ path: authDb, driver: "auto" });
   const store = createStore({
     backends: {
       sqlite,
@@ -53,7 +56,7 @@ const startBot = async () => {
   const client = new WaClient(
     {
       store,
-      sessionId: "default",
+      sessionId: STORE_NAMESPACE,
       connectTimeoutMs: 15_000,
       nodeQueryTimeoutMs: 30_000,
       history: { enabled: true, requireFullSync: true },
@@ -62,18 +65,17 @@ const startBot = async () => {
   );
 
   await client.auth.loadOrCreateCredentials();
-  const { registered } = client.getState();
 
-  if (registered) {
-    explicitLog("Registered session found");
-  } else {
-    print("error", "No registered session found. Starting the pairing server...");
-    await startPairingServer(client, {
-      port: Number(process.env.PAIR_PORT || process.env.PORT) || 3000,
-    });
-  }
-  const whatsapp = new whatsappClient(client, { store });
+  const whatsapp = new whatsappClient(client, {
+    store,
+    sessionId: id,
+    storeSessionId: STORE_NAMESPACE,
+  });
 
+  return { id, client, store, whatsapp, log };
+}
+
+async function activateSession({ client, whatsapp, log }) {
   client.on("message", async (event) => {
     const message = whatsapp.normalizeMessage(event);
     await handleMessage(whatsapp, { message });
@@ -83,7 +85,7 @@ const startBot = async () => {
     try {
       await handleGroupUpdate(whatsapp, update);
     } catch (error) {
-      print("error", "Error in group participants update handler: " + error.message);
+      log("error", "Error in group participants update handler: " + error.message);
     }
   });
 
@@ -94,11 +96,11 @@ const startBot = async () => {
     if (reconnectTimer) return;
     reconnectTimer = setTimeout(async () => {
       reconnectTimer = null;
-      print("connection", "Reconnecting...");
+      log("connection", "Reconnecting...");
       try {
         await client.connect();
       } catch (error) {
-        print("error", "Reconnect failed: " + error.message);
+        log("error", "Reconnect failed: " + error.message);
         scheduleReconnect();
       }
     }, 5000);
@@ -111,11 +113,11 @@ const startBot = async () => {
         reconnectTimer = null;
       }
       if (hasConnected) {
-        print("connection", "Reconnected to whatsapp");
+        log("connection", "Reconnected to whatsapp");
         return;
       }
       hasConnected = true;
-      print("connection", "Connected to whatsapp");
+      log("connection", "Connected to whatsapp");
       try {
         const text = await messagem();
         const { connected } = client.getState();
@@ -127,15 +129,15 @@ const startBot = async () => {
           }
         }
       } catch (error) {
-        print("error", "Failed to send startup message: " + error.message);
+        log("error", "Failed to send startup message: " + error.message);
       }
       return;
     }
 
     if (status === "close") {
-      print("error", `Connection closed: ${reason}${isLogout ? " (logged out)" : ""}`);
+      log("error", `Connection closed: ${reason}${isLogout ? " (logged out)" : ""}`);
       if (isLogout) {
-        print("error", "Device was unlinked. Re-pair the bot to continue.");
+        log("error", "Device was unlinked. Restart the bot to pair this session again.");
         return;
       }
       scheduleReconnect();
@@ -143,9 +145,47 @@ const startBot = async () => {
   });
 
   await client.connect().catch((error) => {
-    print("error", "Failed to connect:" + error.message);
+    log("error", "Failed to connect: " + error.message);
     scheduleReconnect();
   });
+}
+
+const startBot = async () => {
+  const sessions = loadSessions();
+
+  if (!fs.existsSync(".auth")) {
+    fs.mkdirSync(".auth", { recursive: true });
+  }
+
+  const logger = await createPinoLogger({ level: "error", pretty: true });
+  const created = await Promise.allSettled(sessions.map((session) => createSession(session, logger)));
+
+  const prepared = [];
+  created.forEach((result, index) => {
+    if (result.status === "fulfilled") {
+      prepared.push(result.value);
+      return;
+    }
+    print("error", `[${sessions[index].id}] Failed to start: ${result.reason?.message || result.reason}`);
+  });
+
+  if (!prepared.length) {
+    process.exit(1);
+  }
+
+  const hub = await startPairingHub({
+    sessions: prepared.map(({ id, client }) => ({ id, client })),
+  });
+
+  for (const entry of prepared) {
+    if (entry.client.getState().registered) {
+      entry.log("info", "Registered session found");
+    } else {
+      entry.log("info", `No registered session found. Open ${hub.url} to pair it.`);
+    }
+  }
+
+  await Promise.allSettled(prepared.map((entry) => activateSession(entry)));
 };
 
 startBot().catch((error) => {
