@@ -1,5 +1,4 @@
-import fs from "fs/promises";
-import { isSudo, refreshSudoCache, loadSudoUsers } from "../lib/sudo.js";
+import { addSudoUser, isSudo } from "../lib/sudo.js";
 
 export default {
   name: "setsudo",
@@ -10,8 +9,6 @@ export default {
   ownerOnly: true,
   execute: async ({ sock, ...mellow }) => {
     const { ctxInfo, chatID, botID } = mellow;
-    const sudoPath = "./data/sudo.json";
-    const sudoUsers = await loadSudoUsers();
     let targetJid;
 
     if (ctxInfo?.participant) {
@@ -31,16 +28,14 @@ export default {
       return;
     }
 
-    if (isSudo(targetJid)) {
+    if (isSudo(sock, targetJid)) {
       await sock.sendMessage(chatID, {
         text: "User is already sudo.",
       });
       return;
     }
 
-    sudoUsers.push(targetJid);
-    await fs.writeFile(sudoPath, JSON.stringify(sudoUsers));
-    await refreshSudoCache();
+    addSudoUser(sock, targetJid);
     await sock.sendMessage(chatID, { text: `${targetJid} is now sudo` });
   },
 };

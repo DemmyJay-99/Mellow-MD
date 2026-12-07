@@ -24,7 +24,7 @@ export default {
       });
     }
     targetJid = (await normaliseJidToPN(sock, targetJid)) + "@s.whatsapp.net";
-    const warnCount = await getWarns(chatID, targetJid);
+    const warnCount = await getWarns(sock, chatID, targetJid);
     if (!warnCount) {
       return sock.sendMessage(chatID, { text: `@${targetJid.split("@")[0]} has no warnings.`, mentions: [targetJid] });
     }

@@ -7,7 +7,7 @@ const linkify = new LinkifyIt().tlds(tlds);
 
 export const handleLinkDetection = async (sock, chatID, senderID, messageText, msgID, botID) => {
   try {
-    const groupConfig = await getGroupConfig(chatID);
+    const groupConfig = await getGroupConfig(sock, chatID);
     if (!groupConfig || !groupConfig.enabled) {
       return;
     }
@@ -22,18 +22,18 @@ export const handleLinkDetection = async (sock, chatID, senderID, messageText, m
 
     if (action === "warn") {
       const WARN_LIMIT = process.env.WARN_LIMIT || 3;
-      const warns = await getWarns(chatID, senderID);
+      const warns = await getWarns(sock, chatID, senderID);
       if (warns + 1 >= WARN_LIMIT) {
         await sock.groupParticipantsUpdate(chatID, [senderID], "remove");
         await sock.sendMessage(chatID, {
           text: `@${senderID.split("@")[0]} has been kicked for sending too many links.`,
           mentions: [senderID],
         });
-        await setWarns(chatID, senderID, 0);
+        await setWarns(sock, chatID, senderID, 0);
         return;
       } else {
         const newWarnCount = warns + 1;
-        await setWarns(chatID, senderID, newWarnCount);
+        await setWarns(sock, chatID, senderID, newWarnCount);
         await sock.sendMessage(chatID, {
           text: `Warning @${senderID.split("@")[0]}! Links are not allowed in this group.\n Warn count: ${newWarnCount}`,
           mentions: [senderID],
@@ -99,14 +99,14 @@ export default {
         text: "Please provide an action: on, off or set <action>.",
       });
     }
-    const groupConfig = await getGroupConfig(chatID);
+    const groupConfig = await getGroupConfig(sock, chatID);
     if (action === "on") {
-      await setGroupConfig(chatID, { ...groupConfig, enabled: true });
+      await setGroupConfig(sock, chatID, { ...groupConfig, enabled: true });
       await sock.sendMessage(chatID, {
         text: "Antilink enabled.",
       });
     } else if (action === "off") {
-      await setGroupConfig(chatID, { ...groupConfig, enabled: false });
+      await setGroupConfig(sock, chatID, { ...groupConfig, enabled: false });
       await sock.sendMessage(chatID, {
         text: "Antilink disabled.",
       });
@@ -117,7 +117,7 @@ export default {
           text: "Invalid action. Use 'warn', 'kick', or 'delete'.",
         });
       }
-      await setGroupConfig(chatID, { enabled: true, action: newAction });
+      await setGroupConfig(sock, chatID, { enabled: true, action: newAction });
       await sock.sendMessage(chatID, {
         text: `Antilink action set to ${newAction}.`,
       });

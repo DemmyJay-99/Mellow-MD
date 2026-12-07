@@ -15,6 +15,7 @@ export function createPairingGate(client, { timeoutMs = 60_000 } = {}) {
   });
 
   const markReady = () => {
+    if (ready) return;
     ready = true;
     resolveReady();
   };
@@ -22,7 +23,11 @@ export function createPairingGate(client, { timeoutMs = 60_000 } = {}) {
   client.on("auth_qr", markReady);
   client.on("auth_pairing_required", markReady);
 
-  const isReady = () => ready || client.getState().connected;
+  const isReady = () => {
+    if (ready) return true;
+    const state = client.getState?.();
+    return Boolean(state?.connected || state?.hasQr || state?.hasPairingCode);
+  };
 
   return {
     isReady,
@@ -47,29 +52,71 @@ export function createPairingGate(client, { timeoutMs = 60_000 } = {}) {
   };
 }
 
-export function createPairRouter({ client, gate }) {
-  const router = express.Router();
-  let pairingInFlight = false;
+export async function startPairingHub({ port, host, sessions = [] } = {}) {
+  const listenPort = port ?? (Number(process.env.PAIR_PORT || process.env.PORT) || 3000);
+  const listenHost = host ?? process.env.PAIR_HOST ?? "127.0.0.1";
+  const clients = new Map();
+  const pairing = new Set();
 
-  router.post("/pair", async (req, res) => {
+  const add = ({ id, client }) => {
+    if (!id || !client) throw new Error("Pairing hub entries require an id and a client.");
+    if (clients.has(id)) throw new Error(`Session "${id}" is already registered with the pairing hub.`);
+    clients.set(id, { client, gate: createPairingGate(client) });
+  };
+
+  const remove = (id) => {
+    clients.delete(id);
+    pairing.delete(id);
+  };
+
+  for (const session of sessions) add(session);
+
+  const app = express();
+  app.use(express.json());
+
+  app.get("/", (_req, res) => res.sendFile(PAIR_HTML));
+  app.get("/pair.html", (_req, res) => res.sendFile(PAIR_HTML));
+
+  app.get("/api/sessions", (_req, res) => {
+    const list = Array.from(clients, ([id, { client }]) => {
+      const state = client.getState();
+      return {
+        id,
+        registered: Boolean(state.registered),
+        connected: Boolean(state.connected),
+        pairing: pairing.has(id),
+      };
+    });
+    res.json({ sessions: list });
+  });
+
+  app.post("/api/sessions/:id/pair", async (req, res) => {
+    const id = req.params.id;
+    const entry = clients.get(id);
+
+    if (!entry) {
+      return res.status(404).json({ error: `Unknown session "${id}".` });
+    }
+
+    if (entry.client.getState().registered) {
+      return res.status(409).json({ error: "This session is already paired." });
+    }
+
+    if (pairing.has(id)) {
+      return res.status(409).json({ error: "A pairing code is already being requested for this session." });
+    }
+
     const phoneNumber = String(req.body?.phoneNumber ?? "").replace(/\D/g, "");
-
     if (!PHONE_NUMBER_PATTERN.test(phoneNumber)) {
       return res.status(400).json({
         error: "Enter a valid phone number with the country code (7-15 digits).",
       });
     }
 
-    if (pairingInFlight) {
-      return res.status(409).json({
-        error: "A pairing code is already being requested. Please wait.",
-      });
-    }
-
-    pairingInFlight = true;
+    pairing.add(id);
     try {
-      await gate.wait();
-      const code = await client.auth.requestPairingCode(phoneNumber);
+      await entry.gate.wait();
+      const code = await entry.client.auth.requestPairingCode(phoneNumber);
 
       return res.json({
         code,
@@ -81,44 +128,28 @@ export function createPairRouter({ client, gate }) {
         error: error?.message || "Could not request a pairing code.",
       });
     } finally {
-      pairingInFlight = false;
+      pairing.delete(id);
     }
   });
 
-  return router;
-}
-
-export async function startPairingServer(client, { port } = {}) {
-  const listenPort = port ?? (Number(process.env.PAIR_PORT || process.env.PORT) || 3000);
-  const gate = createPairingGate(client);
-  const app = express();
-
-  app.use(express.json());
-  app.get("/", (_req, res) => res.sendFile(PAIR_HTML));
-  app.get("/pair.html", (_req, res) => res.sendFile(PAIR_HTML));
-  app.use("/api", createPairRouter({ client, gate }));
-
   const server = await new Promise((resolve, reject) => {
-    const instance = app.listen(listenPort, () => resolve(instance));
+    const instance = app.listen(listenPort, listenHost, () => resolve(instance));
     instance.on("error", reject);
   });
 
   server.on("close", () => {
-    console.log("Pairing server closed.");
-  });
-
-  client.once("auth_paired", () => {
-    server.close();
+    console.log("Pairing dashboard closed.");
   });
 
   const address = server.address();
   const shownPort = typeof address === "object" && address ? address.port : listenPort;
-  const pairingUrl = `http://localhost:${shownPort}`;
+  const shownHost = listenHost === "0.0.0.0" || listenHost === "::" ? "localhost" : listenHost;
+  const url = `http://${shownHost}:${shownPort}`;
 
   console.log("");
-  console.log("This device is not registered yet.");
-  console.log(`Open ${pairingUrl} in your browser and enter your phone number to pair.`);
+  console.log("Pairing dashboard ready.");
+  console.log(`Open ${url} to manage and pair sessions.`);
   console.log("");
 
-  return server;
+  return { server, add, remove, url };
 }

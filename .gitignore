@@ -1,4 +1,5 @@
 config.env
+sessions.json
 *node_modules
 package-lock.json
 *session
@@ -8,6 +9,8 @@ temp/
 tmp/
 plugins/eplugins/*.js
 data/*.json
+data/*.sqlite
+data/*.sqlite-*
 *.mp4
 *pvv.js
 bin/

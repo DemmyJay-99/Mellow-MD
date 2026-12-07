@@ -10,7 +10,7 @@ export default {
   ownerOnly: true,
   execute: async ({ sock, msg, ...mellow }) => {
     const { chatID, fromMe, senderID } = mellow;
-    const isOwner = fromMe || isSudo(senderID);
+    const isOwner = fromMe || isSudo(sock, senderID);
     if (!isOwner) return;
     await sock.sendMessage(chatID, { text: "Restarting..." });
     await clearReact(sock, msg);

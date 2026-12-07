@@ -28,7 +28,7 @@ async function reactToStatus(sock, statusKey) {
 }
 export const handleStatusUpdates = async (sock, status) => {
   try {
-    const { view, enabled, like, dl } = await loadStatusConfig();
+    const { view, enabled, like, dl } = await loadStatusConfig(sock);
     if (!enabled) return;
     const jid = status.key.participant;
     const dlJid = process.env.STATUS_DOWNLOAD_JID;
@@ -76,7 +76,7 @@ export default {
     const { chatID } = mellow;
     const action = args[0];
     if (!action) {
-      const statusConfig = await loadStatusConfig();
+      const statusConfig = await loadStatusConfig(sock);
       const msg = `Current Status Config:\nEnabled: ${statusConfig.enabled}\nView: ${statusConfig.view}\nLike: ${statusConfig.like}\nExcept View: ${process.env.STATUS_EXCEPT_VIEW || "None"}\nOnly View: ${process.env.STATUS_ONLY_VIEW || "None"}`;
       return sock.sendMessage(chatID, { text: msg });
     }
@@ -87,9 +87,9 @@ export default {
           text: "Please specify `on` or `off` for the view action.",
         });
       }
-      const statusConfig = await loadStatusConfig();
+      const statusConfig = await loadStatusConfig(sock);
       statusConfig.view = viewAction === "on";
-      await setStatusConfig(statusConfig);
+      await setStatusConfig(sock, statusConfig);
       await sock.sendMessage(chatID, {
         text: `Auto view status has been turned ${viewAction}.`,
       });
@@ -100,9 +100,9 @@ export default {
           text: "Please specify `on` or `off` for the like action.",
         });
       }
-      const statusConfig = await loadStatusConfig();
+      const statusConfig = await loadStatusConfig(sock);
       statusConfig.like = likeAction === "on";
-      await setStatusConfig(statusConfig);
+      await setStatusConfig(sock, statusConfig);
       await sock.sendMessage(chatID, {
         text: `Auto like status has been turned ${likeAction}.`,
       });
@@ -111,16 +111,16 @@ export default {
       if (!dlAction || !["on", "off"].includes(dlAction)) {
         return sock.sendMessage(chatID, { text: "Please specify `on` or `off` for the download action." });
       }
-      const statusConfig = await loadStatusConfig();
+      const statusConfig = await loadStatusConfig(sock);
       statusConfig.dl = dlAction === "on";
-      await setStatusConfig(statusConfig);
+      await setStatusConfig(sock, statusConfig);
       await sock.sendMessage(chatID, {
         text: `Auto download status has been turned ${dlAction}.`,
       });
     } else if (action === "on" || action === "off") {
-      const statusConfig = await loadStatusConfig();
+      const statusConfig = await loadStatusConfig(sock);
       statusConfig.enabled = action === "on";
-      await setStatusConfig(statusConfig);
+      await setStatusConfig(sock, statusConfig);
       await sock.sendMessage(chatID, {
         text: `Auto status has been turned ${action}.`,
       });

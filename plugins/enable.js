@@ -12,14 +12,14 @@ export default {
       return await sock.sendMessage(chatID, { text: "This command can only be used in groups" });
     }
     if (!args[0]) {
-      const list = getEnabled(chatID);
+      const list = getEnabled(sock, chatID);
       const display = list.length ? list.join("\n") : "none yet";
       return sock.sendMessage(chatID, {
         text: ` *Enabled commands in this group:*\n${display}`,
       });
     }
     const command = args[0].toLowerCase();
-    const result = await enableCommand(chatID, command);
+    const result = await enableCommand(sock, chatID, command);
     if (result.success) {
       await sock.sendMessage(chatID, { text: `Command ${command} enabled for this group` });
     } else if (result.message === "not_exist.") {

@@ -1,5 +1,4 @@
-import { refreshSudoCache, loadSudoUsers } from "../lib/sudo.js";
-import fs from "fs/promises";
+import { isSudo, removeSudoUser } from "../lib/sudo.js";
 
 export default {
   name: "delsudo",
@@ -10,8 +9,6 @@ export default {
   ownerOnly: true,
   execute: async ({ sock, ...mellow }) => {
     const { chatID, ctxInfo } = mellow;
-    const sudoPath = "./data/sudo.json";
-    const sudoUsers = await loadSudoUsers();
     let targetJid;
     if (ctxInfo?.participant) {
       targetJid = ctxInfo.participant;
@@ -23,16 +20,13 @@ export default {
       });
       return;
     }
-    const index = sudoUsers.indexOf(targetJid);
-    if (index === -1) {
+    if (!isSudo(sock, targetJid)) {
       await sock.sendMessage(chatID, {
         text: "User is not sudo.",
       });
       return;
     }
-    sudoUsers.splice(index, 1);
-    await fs.writeFile(sudoPath, JSON.stringify(sudoUsers));
-    await refreshSudoCache();
+    removeSudoUser(sock, targetJid);
     await sock.sendMessage(chatID, { text: `${targetJid} is no longer sudo` });
   },
 };

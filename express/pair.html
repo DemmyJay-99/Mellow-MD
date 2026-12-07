@@ -3,8 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mellow MD - Pair Device</title>
+    <title>Mellow MD - Sessions</title>
     <style>
+      :root {
+        color-scheme: dark;
+      }
+
       * {
         box-sizing: border-box;
       }
@@ -12,10 +16,7 @@
       body {
         margin: 0;
         min-height: 100vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
+        padding: 32px 20px;
         font-family:
           system-ui,
           -apple-system,
@@ -25,38 +26,124 @@
         color: #e2e8f0;
       }
 
-      .card {
+      .page {
         width: 100%;
-        max-width: 420px;
-        padding: 32px;
-        border: 1px solid #1e293b;
-        border-radius: 16px;
-        background: #111827;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+        max-width: 960px;
+        margin: 0 auto;
+      }
+
+      header {
+        margin-bottom: 24px;
       }
 
       h1 {
         margin: 0 0 8px;
-        font-size: 1.5rem;
+        font-size: 1.6rem;
       }
 
-      p {
-        margin: 0 0 24px;
+      .subtitle {
+        margin: 0;
         color: #94a3b8;
         line-height: 1.5;
       }
 
-      label {
+      code {
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 0.85em;
+      }
+
+      .alert {
+        display: none;
+        margin-bottom: 16px;
+        padding: 12px 14px;
+        border: 1px solid rgba(239, 68, 68, 0.4);
+        border-radius: 10px;
+        background: rgba(239, 68, 68, 0.15);
+        color: #fca5a5;
+        font-size: 0.9rem;
+      }
+
+      .alert.visible {
         display: block;
-        margin-bottom: 8px;
-        font-size: 0.875rem;
+      }
+
+      .sessions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 16px;
+      }
+
+      .session {
+        padding: 20px;
+        border: 1px solid #1e293b;
+        border-radius: 16px;
+        background: #111827;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+      }
+
+      .session-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .session-head h2 {
+        margin: 0;
+        font-size: 1.05rem;
+        word-break: break-all;
+      }
+
+      .badge {
+        flex: none;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+
+      .badge.pending {
+        background: rgba(245, 158, 11, 0.18);
+        color: #fbbf24;
+      }
+
+      .badge.pairing {
+        background: rgba(59, 130, 246, 0.18);
+        color: #93c5fd;
+      }
+
+      .badge.connected {
+        background: rgba(34, 197, 94, 0.18);
+        color: #86efac;
+      }
+
+      .pair-area {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .pair-form {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      label {
+        font-size: 0.85rem;
         font-weight: 600;
         color: #cbd5e1;
       }
 
       input {
         width: 100%;
-        padding: 14px 16px;
+        padding: 12px 14px;
         border: 1px solid #334155;
         border-radius: 10px;
         background: #0f172a;
@@ -71,14 +158,12 @@
       }
 
       button {
-        width: 100%;
-        margin-top: 16px;
-        padding: 14px 16px;
+        padding: 12px 14px;
         border: none;
         border-radius: 10px;
         background: #22c55e;
         color: #052e16;
-        font-size: 1rem;
+        font-size: 0.95rem;
         font-weight: 700;
         cursor: pointer;
       }
@@ -92,95 +177,223 @@
         opacity: 0.6;
       }
 
-      .status {
-        margin-top: 20px;
-        padding: 14px 16px;
-        border-radius: 10px;
-        font-size: 0.9375rem;
+      .note {
+        margin: 0;
+        color: #94a3b8;
+        font-size: 0.9rem;
         line-height: 1.5;
-        display: none;
       }
 
-      .status.error {
+      .result {
+        display: none;
+        margin-top: 16px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+
+      .result.visible {
         display: block;
-        background: rgba(239, 68, 68, 0.15);
+      }
+
+      .result.error {
         border: 1px solid rgba(239, 68, 68, 0.4);
+        background: rgba(239, 68, 68, 0.15);
         color: #fca5a5;
       }
 
-      .status.success {
-        display: block;
-        background: rgba(34, 197, 94, 0.15);
+      .result.success {
         border: 1px solid rgba(34, 197, 94, 0.4);
+        background: rgba(34, 197, 94, 0.15);
         color: #86efac;
+      }
+
+      .result.info {
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        background: rgba(59, 130, 246, 0.15);
+        color: #bfdbfe;
       }
 
       .code {
         display: block;
         margin-top: 8px;
-        font-size: 1.75rem;
+        font-size: 1.5rem;
         font-weight: 800;
-        letter-spacing: 0.25em;
+        letter-spacing: 0.2em;
         color: #4ade80;
+        word-break: break-all;
       }
     </style>
   </head>
   <body>
-    <main class="card">
-      <h1>Pair your WhatsApp</h1>
-      <p>Enter your phone number with the country code, then tap Pair.</p>
+    <main class="page">
+      <header>
+        <h1>Mellow MD Sessions</h1>
+        <p class="subtitle">
+          Pair and monitor every WhatsApp session from this page. Add or remove sessions in
+          <code>sessions.json</code>, then restart the bot.
+        </p>
+      </header>
 
-      <form id="pair-form">
-        <label for="phone">Phone number</label>
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          inputmode="numeric"
-          autocomplete="tel"
-          placeholder="e.g. 15551234567"
-          required
-        />
-        <button id="pair-button" type="submit">Pair</button>
-      </form>
-
-      <div id="status" class="status" role="status"></div>
+      <div id="alert" class="alert" role="status"></div>
+      <section id="sessions" class="sessions" aria-live="polite"></section>
     </main>
 
     <script>
-      const form = document.getElementById("pair-form");
-      const input = document.getElementById("phone");
-      const button = document.getElementById("pair-button");
-      const status = document.getElementById("status");
+      const sessionsElement = document.getElementById("sessions");
+      const alertElement = document.getElementById("alert");
+      const cards = new Map();
 
-      function showStatus(message, kind) {
-        status.className = "status " + kind;
-        status.textContent = message;
+      function setAlert(message) {
+        alertElement.textContent = message;
+        alertElement.className = message ? "alert visible" : "alert";
       }
 
-      function showCode(code, formattedCode) {
-        status.className = "status success";
-        status.textContent = "Enter this code on your phone:";
+      function setResult(entry, message, kind) {
+        entry.result.className = "result visible " + kind;
+        entry.result.replaceChildren();
+        entry.result.textContent = message;
+      }
+
+      function showCode(entry, code, formattedCode) {
+        entry.result.className = "result visible success";
+        entry.result.replaceChildren();
+
+        entry.result.append(document.createTextNode("Enter this code in WhatsApp on your phone:"));
         const codeElement = document.createElement("span");
         codeElement.className = "code";
         codeElement.textContent = formattedCode || code;
-        status.appendChild(codeElement);
+        entry.result.append(codeElement);
       }
 
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
+      function addNote(entry) {
+        entry.pairArea.replaceChildren();
+        const note = document.createElement("p");
+        note.className = "note";
+        note.textContent = "This session is paired.";
+        entry.pairArea.append(note);
+      }
 
-        const phoneNumber = input.value.trim();
-        if (!phoneNumber) {
-          showStatus("Enter your phone number first.", "error");
+      function addPairForm(entry) {
+        entry.pairArea.replaceChildren();
+
+        const form = document.createElement("form");
+        form.className = "pair-form";
+
+        const inputId = "phone-" + entry.id;
+        const label = document.createElement("label");
+        label.htmlFor = inputId;
+        label.textContent = "Phone number";
+
+        const input = document.createElement("input");
+        input.id = inputId;
+        input.type = "tel";
+        input.inputMode = "numeric";
+        input.autocomplete = "tel";
+        input.placeholder = "e.g. 15551234567";
+        input.required = true;
+
+        const button = document.createElement("button");
+        button.type = "submit";
+        button.textContent = "Pair session";
+
+        form.append(label, input, button);
+        form.addEventListener("submit", (event) => pairSession(event, entry));
+        entry.pairArea.append(form);
+
+        entry.input = input;
+        entry.button = button;
+      }
+
+      function createCard(session) {
+        const card = document.createElement("article");
+        card.className = "session";
+
+        const head = document.createElement("div");
+        head.className = "session-head";
+
+        const title = document.createElement("h2");
+        title.textContent = session.id;
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+
+        head.append(title, badge);
+
+        const pairArea = document.createElement("div");
+        pairArea.className = "pair-area";
+
+        const result = document.createElement("div");
+        result.className = "result";
+        result.setAttribute("role", "status");
+
+        card.append(head, pairArea, result);
+        sessionsElement.append(card);
+
+        const entry = {
+          id: session.id,
+          card,
+          badge,
+          pairArea,
+          result,
+          input: null,
+          button: null,
+          session,
+        };
+
+        cards.set(session.id, entry);
+        updateCard(entry, session);
+        return entry;
+      }
+
+      function updateCard(entry, session) {
+        entry.session = session;
+
+        if (session.pairing) {
+          entry.badge.textContent = "Pairing...";
+          entry.badge.className = "badge pairing";
+        } else if (session.registered) {
+          entry.badge.textContent = session.connected ? "Connected" : "Paired";
+          entry.badge.className = "badge connected";
+        } else {
+          entry.badge.textContent = "Needs pairing";
+          entry.badge.className = "badge pending";
+        }
+
+        if (session.registered) {
+          if (entry.input) {
+            entry.input = null;
+            entry.button = null;
+          }
+          addNote(entry);
           return;
         }
 
-        button.disabled = true;
-        showStatus("Requesting your pairing code...", "success");
+        if (!entry.input) {
+          addPairForm(entry);
+        }
+
+        if (entry.button) {
+          entry.button.disabled = Boolean(session.pairing);
+        }
+      }
+
+      async function pairSession(event, entry) {
+        event.preventDefault();
+
+        const phoneNumber = entry.input.value.trim();
+        if (!phoneNumber) {
+          setResult(entry, "Enter your phone number first.", "error");
+          return;
+        }
+
+        entry.session = { ...entry.session, pairing: true };
+        updateCard(entry, entry.session);
+        setResult(entry, "Requesting your pairing code...", "info");
 
         try {
-          const response = await fetch("/api/pair", {
+          const response = await fetch("/api/sessions/" + encodeURIComponent(entry.id) + "/pair", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ phoneNumber }),
@@ -192,13 +405,48 @@
             throw new Error(data.error || "Pairing failed. Please try again.");
           }
 
-          showCode(data.code, data.formattedCode);
+          showCode(entry, data.code, data.formattedCode);
         } catch (error) {
-          showStatus(error.message, "error");
+          setResult(entry, error.message, "error");
         } finally {
-          button.disabled = false;
+          entry.session = { ...entry.session, pairing: false };
+          updateCard(entry, entry.session);
+          refresh();
         }
-      });
+      }
+
+      async function refresh() {
+        try {
+          const response = await fetch("/api/sessions", { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error("Could not load sessions.");
+          }
+
+          const data = await response.json();
+          const sessions = Array.isArray(data.sessions) ? data.sessions : [];
+          const seen = new Set();
+
+          for (const session of sessions) {
+            seen.add(session.id);
+            const entry = cards.get(session.id) || createCard(session);
+            updateCard(entry, session);
+          }
+
+          for (const [id, entry] of cards) {
+            if (!seen.has(id)) {
+              entry.card.remove();
+              cards.delete(id);
+            }
+          }
+
+          setAlert(sessions.length ? "" : "No sessions are configured.");
+        } catch (error) {
+          setAlert(error.message);
+        }
+      }
+
+      refresh();
+      setInterval(refresh, 3000);
     </script>
   </body>
 </html>

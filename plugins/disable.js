@@ -19,13 +19,13 @@ export default {
       });
     }
     const command = args[0].toLowerCase();
-    const current = getEnabled(chatID);
+    const current = getEnabled(sock, chatID);
     if (!current.includes(command)) {
       return sock.sendMessage(chatID, {
         text: `*${command}* isn't enabled in this group.`,
       });
     }
-    disableCommand(chatID, command);
+    disableCommand(sock, chatID, command);
     await sock.sendMessage(chatID, {
       text: `*${command}* command has been disabled for this group`,
     });

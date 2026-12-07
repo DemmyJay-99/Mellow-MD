@@ -1,7 +1,7 @@
 import { isGoodbyeOn, setGoodbye, isSenderAdmin } from "../lib/index.js";
 
 export const handleGoodbyeEvent = async (sock, chatID, participants) => {
-  const isGoodByeEnabled = await isGoodbyeOn(chatID);
+  const isGoodByeEnabled = await isGoodbyeOn(sock, chatID);
   if (!isGoodByeEnabled) return;
   const metadata = await sock.groupMetadata(chatID);
   const groupName = metadata.subject || "this group";
@@ -48,7 +48,7 @@ export default {
       });
     }
     const enabled = action === "on";
-    await setGoodbye(chatID, enabled);
+    await setGoodbye(sock, chatID, enabled);
     await sock.sendMessage(chatID, {
       text: `Goodbye messages have been ${enabled ? "enabled" : "disabled"}.`,
     });

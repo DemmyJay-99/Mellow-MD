@@ -1,16 +1,10 @@
-import { readData, writeData, isJid } from "../lib/index.js";
+import { getAntidelete, isJid, setAntidelete } from "../lib/index.js";
 import { explicitLog, print } from "../lib/log.js";
 import store from "../lib/store.js";
-import path from "path";
-import { fileURLToPath } from "url";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export const handleMessageRevocation = async (sock, message) => {
   try {
-    const antideleteConfig = await readData(path.join(__dirname, "../data/antidelete.json"));
-    const action = antideleteConfig[0];
+    const action = await getAntidelete(sock);
     if (!action || action === "off") {
       return;
     }
@@ -135,17 +129,17 @@ export default {
       });
     }
     if (action === "me") {
-      await writeData([action], path.join(__dirname, "../data/antidelete.json"));
+      await setAntidelete(sock, action);
       return sock.sendMessage(chatID, {
         text: "Deleted messages will be sent to you.",
       });
     } else if (action === "off") {
-      await writeData([action], path.join(__dirname, "../data/antidelete.json"));
+      await setAntidelete(sock, action);
       return sock.sendMessage(chatID, {
         text: "Antidelete feature has been turned off.",
       });
     } else if (isJid(action)) {
-      await writeData([action], path.join(__dirname, "../data/antidelete.json"));
+      await setAntidelete(sock, action);
       return sock.sendMessage(chatID, {
         text: "Deleted messages will be sent to the specified JID.",
       });

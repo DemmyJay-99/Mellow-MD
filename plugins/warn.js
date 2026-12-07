@@ -25,18 +25,18 @@ export default {
       });
     }
     targetJid = (await normaliseJidToPN(sock, targetJid)) + "@s.whatsapp.net";
-    const warnCount = await getWarns(chatID, targetJid);
+    const warnCount = await getWarns(sock, chatID, targetJid);
     if (warnCount + 1 >= WARN_LIMIT) {
       await sock.groupParticipantsUpdate(chatID, [targetJid], "remove");
       await sock.sendMessage(chatID, {
         text: `@${targetJid.split("@")[0]} has been kicked for too many warnings.`,
         mentions: [targetJid],
       });
-      await setWarns(chatID, targetJid, 0);
+      await setWarns(sock, chatID, targetJid, 0);
       return;
     } else {
       const newWarnCount = warnCount + 1;
-      await setWarns(chatID, targetJid, newWarnCount);
+      await setWarns(sock, chatID, targetJid, newWarnCount);
       await sock.sendMessage(chatID, {
         text: `@${targetJid.split("@")[0]} has been warned. Warn count: ${newWarnCount}`,
         mentions: [targetJid],

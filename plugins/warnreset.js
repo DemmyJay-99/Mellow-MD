@@ -14,7 +14,7 @@ export default {
         text: "This command only works in groups.",
       });
     }
-    const isAdmin = isSenderAdmin(sock, senderID, chatID);
+    const isAdmin = await isSenderAdmin(sock, senderID, chatID);
     if (!isAdmin) {
       return sock.sendMessage(chatID, { text: "You are not an admin." });
     }
@@ -25,7 +25,7 @@ export default {
       });
     }
     targetJid = (await normaliseJidToPN(sock, targetJid)) + "@s.whatsapp.net";
-    await setWarns(chatID, targetJid, 0);
+    await setWarns(sock, chatID, targetJid, 0);
     await sock.sendMessage(chatID, {
       text: `@${targetJid.split("@")[0]} has had their warn count reset.`,
       mentions: [targetJid],

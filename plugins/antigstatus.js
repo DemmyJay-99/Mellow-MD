@@ -3,7 +3,7 @@ import { explicitLog } from "../lib/log.js";
 
 export const handleGroupStatusMentionMessage = async (sock, chatID, senderID, msgID, botID) => {
   if (senderID === botID) return;
-  const config = await getAntigStatus(chatID);
+  const config = await getAntigStatus(sock, chatID);
   if (!config || !config.enabled) {
     return;
   }
@@ -16,18 +16,18 @@ export const handleGroupStatusMentionMessage = async (sock, chatID, senderID, ms
   }
   if (action === "warn") {
     const WARN_LIMIT = process.env.WARN_LIMIT || 3;
-    const warns = await getWarns(chatID, senderID);
+    const warns = await getWarns(sock, chatID, senderID);
     if (warns + 1 >= WARN_LIMIT) {
       await sock.groupParticipantsUpdate(chatID, [senderID], "remove");
       await sock.sendMessage(chatID, {
         text: `@${senderID.split("@")[0]} has been kicked for mentioning the group to their status post`,
         mentions: [senderID],
       });
-      await setWarns(chatID, senderID, 0);
+      await setWarns(sock, chatID, senderID, 0);
       return;
     } else {
       const newWarnCount = warns + 1;
-      await setWarns(chatID, senderID, newWarnCount);
+      await setWarns(sock, chatID, senderID, newWarnCount);
       await sock.sendMessage(chatID, {
         text: `Warning @${senderID.split("@")[0]}! Do not mention the group in your status.\n Warn count: ${newWarnCount}`,
         mentions: [senderID],
@@ -90,14 +90,14 @@ export default {
         text: "Please provide an action: on, off or set <action>.",
       });
     }
-    const config = await getAntigStatus(chatID);
+    const config = await getAntigStatus(sock, chatID);
     if (action === "on") {
-      await setAntigStatus(chatID, { ...config, enabled: true });
+      await setAntigStatus(sock, chatID, { ...config, enabled: true });
       await sock.sendMessage(chatID, {
         text: "Anti-group-status enabled.",
       });
     } else if (action === "off") {
-      await setAntigStatus(chatID, { ...config, enabled: false });
+      await setAntigStatus(sock, chatID, { ...config, enabled: false });
       await sock.sendMessage(chatID, {
         text: "Anti-group-status disabled.",
       });
@@ -108,7 +108,7 @@ export default {
           text: "Invalid action. Use 'warn', 'kick', or 'delete'.",
         });
       }
-      await setAntigStatus(chatID, { enabled: true, action: newAction });
+      await setAntigStatus(sock, chatID, { enabled: true, action: newAction });
       await sock.sendMessage(chatID, {
         text: `Anti-group-status action set to ${newAction}.`,
       });

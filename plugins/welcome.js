@@ -1,7 +1,7 @@
 import { setWelcome, isSenderAdmin, isWelcomeOn } from "../lib/index.js";
 
 export const handleWelcomeEvent = async (sock, chatID, participants) => {
-  const isWelcomeEnabled = await isWelcomeOn(chatID);
+  const isWelcomeEnabled = await isWelcomeOn(sock, chatID);
   if (!isWelcomeEnabled) return;
   const metadata = await sock.groupMetadata(chatID);
   const groupName = metadata.subject || "this group";
@@ -49,7 +49,7 @@ export default {
       });
     }
     const enabled = action === "on";
-    await setWelcome(chatID, enabled);
+    await setWelcome(sock, chatID, enabled);
     await sock.sendMessage(chatID, {
       text: `Welcome messages have been ${enabled ? "enabled" : "disabled"}.`,
     });
