@@ -1,4 +1,4 @@
-import { StickerTypes, createSticker } from "stickers-formatter";
+import { Sticker, StickerTypes } from "wa-sticker-formatter";
 
 export default {
   name: "take",
@@ -24,13 +24,13 @@ export default {
     const stickerName = args[0] || stickerNameRaw || "Mellow MD";
     const author = args[1] || stickerAuthorRaw || "Mellow";
     const buffer = await sock.downloadBuffer({ stickerMessage: sticker });
-    const newSticker = await createSticker(buffer, {
+    const newSticker = await new Sticker(buffer, {
       pack: stickerName,
-      author: author,
+      author,
       type: StickerTypes.FULL,
       quality: 50,
       background: "transparent",
-    });
+    }).build();
     await sock.sendMessage(chatID, { sticker: newSticker });
   },
 };

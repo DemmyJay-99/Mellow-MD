@@ -1,9 +1,9 @@
-import { StickerTypes } from "stickers-formatter";
+import { Sticker, StickerTypes } from "wa-sticker-formatter";
 import { fetchBuffer } from "../lib/index.js";
 import id from "../lib/id.js";
-import { getDurationFromFile, trimVideo } from "../lib/ffmpeg.js";
 import store from "../lib/store.js";
 import normaliseJidToPN from "../lib/normaliseJidToPN.js";
+
 export default {
   name: "sticker",
   description: "Convert an image, text or video to a sticker",
@@ -11,7 +11,6 @@ export default {
   usage: "Reply to an image or video message with .sticker",
   aliases: ["s"],
   execute: async ({ sock, msg, ...mellow }) => {
-    const { createSticker } = await import("stickers-formatter");
     const { chatID, quotedMessage, quotedMessageText, ctxInfo } = mellow;
     const mediaMessage = quotedMessage?.imageMessage || quotedMessage?.videoMessage || quotedMessage?.documentMessage;
     let sticker;
@@ -20,28 +19,23 @@ export default {
     const stickerAuthor = stickerAuthorRaw || "https://github.com/DemmyJay-99/Mellow-MD";
 
     if (mediaMessage) {
-      let type = quotedMessage?.imageMessage ? "image" : quotedMessage?.videoMessage ? "video" : "document";
-      const isVideo = type === "video";
-      // const isGif = quotedMessage?.videoMessage?.gifPlayback;
+      const type = quotedMessage?.imageMessage ? "image" : quotedMessage?.videoMessage ? "video" : "document";
       const stream = await sock.downloadContentFromMessage(mediaMessage, type);
       const chunks = [];
       for await (const chunk of stream) {
         chunks.push(chunk);
       }
-      let buffer = Buffer.concat(chunks);
-      if (isVideo) {
-        const duration = await getDurationFromFile(buffer);
-        if (duration > 5) {
-          buffer = await trimVideo(buffer, "mp4", 0, 5);
-        }
-      }
-      sticker = await createSticker(buffer, {
+      const buffer = Buffer.concat(chunks);
+
+      sticker = await new Sticker(buffer, {
         pack: stickerName,
         author: stickerAuthor,
         type: StickerTypes.CROPPED,
-        id: id,
+        id,
         quality: 50,
-      });
+        maxDuration: 5,
+      }).build();
+
       if (sticker.length > 500 * 1024) {
         return sock.sendMessage(chatID, {
           text: "Sticker is too large to send.",
@@ -65,19 +59,19 @@ export default {
         "User";
       const quoted = chain ? { name: quotedName, text: chain.text } : null;
       const buffer = await chatBubbleSticker(quotedMessageText, { name, avatar: pfp, bg: null, quoted });
-      sticker = await createSticker(buffer, {
+      sticker = await new Sticker(buffer, {
         pack: "Mellow MD",
         author: "https://github.com/DemmyJay-99/Mellow-MD",
         type: StickerTypes.FULL,
-        id: id,
+        id,
         quality: 50,
         background: "transparent",
-      });
+      }).build();
     } else {
       return sock.sendMessage(chatID, {
         text: "Please reply to an image, video, or text message to create a sticker.",
       });
     }
-    await sock.sendMessage(chatID, { sticker: sticker });
+    await sock.sendMessage(chatID, { sticker });
   },
 };
