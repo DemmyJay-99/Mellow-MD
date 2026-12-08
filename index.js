@@ -13,6 +13,7 @@ import { createSqliteStore } from "@zapo-js/store-sqlite";
 import fs from "fs";
 import { startPairingHub } from "./express/pair.js";
 import { loadSessions, resolveAuthDb } from "./lib/sessions.js";
+import { chatThemePlugin } from "./lib/chat-theme.js";
 
 const STORE_NAMESPACE = "default";
 
@@ -59,6 +60,7 @@ async function createSession(session, logger) {
       connectTimeoutMs: 15_000,
       nodeQueryTimeoutMs: 30_000,
       history: { enabled: true, requireFullSync: true },
+      plugins: [chatThemePlugin],
     },
     logger,
   );
