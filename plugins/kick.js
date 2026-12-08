@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "kick",
@@ -37,7 +38,7 @@ export default {
       await sock.groupParticipantsUpdate(chatID, [targetJid], "remove");
       await sock.sendMessage(chatID, { text: "Removed." });
     } catch (e) {
-      console.error("kick error:", e);
+      print("error", "kick error:", e);
       await sock.sendMessage(chatID, { text: "Failed to remove user." });
     }
   },

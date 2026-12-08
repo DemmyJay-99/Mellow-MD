@@ -1,6 +1,7 @@
 import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
+import { print } from "./lib/log.js";
 
 try {
   import("sharp");
@@ -94,6 +95,6 @@ async function installGalleryDL() {
 
 installYtDlp();
 installGalleryDL().catch((err) => {
-  console.error("Failed to install gallery-dl:", err);
+  print("error", "Failed to install gallery-dl:", err);
   process.exit(1);
 });

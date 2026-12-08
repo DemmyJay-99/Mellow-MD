@@ -74,7 +74,7 @@ export default {
       await sock.sendMessage(chatID, { text: `Installed ${command}` });
       explicitLog(`Installed ${command}`);
     } catch (err) {
-      console.error("Error installing plugin:", err);
+      print("error", "Error installing plugin:", err);
       await sock.sendMessage(chatID, { text: "Failed to install plugin" });
     }
   },

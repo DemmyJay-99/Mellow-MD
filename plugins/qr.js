@@ -1,4 +1,5 @@
 import generateQR from "../lib/qr.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "qr",
@@ -26,7 +27,7 @@ export default {
         caption: "Here is your QR code",
       });
     } catch (error) {
-      console.error("Error generating QR code:", error);
+      print("error", "Error generating QR code:", error);
       await sock.sendMessage(chatID, {
         text: "Error generating QR code: " + error.message,
       });

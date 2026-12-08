@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "demote",
@@ -42,7 +43,7 @@ export default {
       await sock.groupParticipantsUpdate(chatID, [targetid], "demote");
       await sock.sendMessage(chatID, { text: "Demoted." });
     } catch (e) {
-      console.error("Demote error:", e);
+      print("error", "Demote error:", e);
       await sock.sendMessage(chatID, { text: "Failed to demote user." });
     }
   },

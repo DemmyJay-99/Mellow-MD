@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "mute",
@@ -35,7 +36,7 @@ export default {
               text: "The group has been unmuted.",
             });
           } catch (unmuteError) {
-            console.error("Error unmuting group:", unmuteError);
+            print("error", "Error unmuting group:", unmuteError);
           }
         }, durationInMilliseconds);
       } else {
@@ -44,7 +45,7 @@ export default {
         });
       }
     } catch (error) {
-      console.error("Error muting/unmuting the group:", error);
+      print("error", "Error muting/unmuting the group:", error);
       await sock.sendMessage(chatID, {
         text: "An error occurred while muting/unmuting the group. Please try again.",
       });

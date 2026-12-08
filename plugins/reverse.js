@@ -1,4 +1,5 @@
 import { reverseAudio, reverseVideo } from "../lib/ffmpeg.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "reverse",
@@ -38,7 +39,7 @@ export default {
       }
       await sock.sendMessage(msg.key.remoteJid, sendOptions);
     } catch (e) {
-      console.error("reverse error:", e);
+      print("error", "reverse error:", e);
       await sock.sendMessage(msg.key.remoteJid, {
         text: "Reversing failed.",
       });

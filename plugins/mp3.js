@@ -1,4 +1,5 @@
 import { toAudio } from "../lib/ffmpeg.js";
+import { print } from "../lib/log.js";
 export default {
   name: "mp3",
   description: "Convert video to MP3",
@@ -27,7 +28,7 @@ export default {
       const audioBuffer = await toAudio(buffer, mediaMessage.mimetype.split("/")[1]);
       await sock.sendMessage(chatID, { audio: audioBuffer, mimetype: "audio/mpeg" }, { quoted: msg });
     } catch (e) {
-      console.error("mp3 error:", e);
+      print("error", "mp3 error:", e);
       await sock.sendMessage(chatID, {
         text: "Conversion to MP3 failed.",
       });

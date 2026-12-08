@@ -1,4 +1,5 @@
 import { transcribeAudio } from "../lib/transcribe.js";
+import { print } from "../lib/log.js";
 export default {
   name: "transcribe",
   description: "Transcribes voice notes",
@@ -21,7 +22,7 @@ export default {
       const transcript = await transcribeAudio(stream);
       await sock.sendMessage(chatID, { text: transcript });
     } catch (error) {
-      console.error("Transcription error:", error);
+      print("error", "Transcription error:", error);
       await sock.sendMessage(chatID, { text: "Sorry, an error occurred while transcribing the audio." });
     }
   },

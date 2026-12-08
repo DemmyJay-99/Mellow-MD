@@ -1,4 +1,5 @@
 import normaliseJidToPN from "../lib/normaliseJidToPN.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "gcname",
@@ -32,7 +33,7 @@ export default {
       await sock.groupUpdateSubject(chatID, newName);
       await sock.sendMessage(chatID, { text: "Group name updated." });
     } catch (e) {
-      console.error("gcname error:", e);
+      print("error", "gcname error:", e);
       await sock.sendMessage(chatID, {
         text: "Failed to update group name.",
       });

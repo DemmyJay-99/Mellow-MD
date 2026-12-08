@@ -1,3 +1,4 @@
+import { print } from "../lib/log.js";
 export default {
   name: "vv",
   description: "Reveal a quoted view-once media",
@@ -66,7 +67,7 @@ export default {
       }
       await sock.sendMessage(chatID, sendObject);
     } catch (err) {
-      console.error("vv error:", err);
+      print("error", "vv error:", err);
       sock.sendMessage(chatID, {
         text: "❌ Failed to reveal view-once.",
       });

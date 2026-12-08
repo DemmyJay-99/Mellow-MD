@@ -1,3 +1,4 @@
+import { print } from "../lib/log.js";
 export default {
   name: "block",
   description: "Block a user on WhatsApp",
@@ -33,7 +34,7 @@ export default {
         text: `Blocked`,
       });
     } catch (err) {
-      console.error("block error:", err);
+      print("error", "block error:", err);
       await sock.sendMessage(chatID, {
         text: "Failed to block user.",
       });

@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "unmute",
@@ -24,7 +25,7 @@ export default {
         text: `The group has been unmuted`,
       });
     } catch (error) {
-      console.error(error.message);
+      print("error", error.message);
       await sock.sendMessage(chatID, {
         text: `Failed to unmute group`,
       });

@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "promote",
@@ -49,7 +50,7 @@ export default {
       await sock.groupParticipantsUpdate(chatID, [targetJid], "promote");
       await sock.sendMessage(chatID, { text: "Promoted." });
     } catch (e) {
-      console.error("promote error:", e);
+      print("error", "promote error:", e);
       await sock.sendMessage(chatID, { text: "Failed to promote user." });
     }
   },

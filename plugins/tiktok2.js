@@ -1,4 +1,5 @@
 import { ytVideo } from "../lib/yt.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "tiktok2",
@@ -35,7 +36,7 @@ export default {
         video: { url: file },
       });
     } catch (error) {
-      console.error(error);
+      print("error", error);
       await sock.sendMessage(chatID, { text: "Failed to download video" });
     }
   },

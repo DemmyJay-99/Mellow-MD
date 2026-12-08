@@ -1,4 +1,5 @@
 import normaliseJidToPN from "../lib/normaliseJidToPN.js";
+import { print } from "../lib/log.js";
 export default {
   name: "gcdesc",
   description: "Change the group description",
@@ -33,7 +34,7 @@ export default {
       await sock.groupUpdateDescription(chatID, newName);
       await sock.sendMessage(chatID, { text: "Group description updated." });
     } catch (e) {
-      console.error("gcname error:", e);
+      print("error", "gcname error:", e);
       await sock.sendMessage(chatID, {
         text: "Failed to update group description.",
       });

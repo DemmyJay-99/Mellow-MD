@@ -2,7 +2,7 @@ import { commandHandler } from "../lib/command.js";
 import path from "path";
 import { fileURLToPath } from "url";
 import { unlink } from "fs/promises";
-import { explicitLog } from "../lib/log.js";
+import { print, explicitLog } from "../lib/log.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,7 +46,7 @@ export default {
         text: `Plugin ${text} deleted`,
       });
     } catch (err) {
-      console.error("Failed to remove plugin:", err.message);
+      print("error", "Failed to remove plugin:", err.message);
       if (err.code === "ENOENT") {
         return await sock.sendMessage(chatID, {
           text: "Plugin file does not exist",

@@ -1,3 +1,4 @@
+import { print } from "../lib/log.js";
 export default {
   name: "addpp",
   description: "Add profile picture",
@@ -17,7 +18,7 @@ export default {
       await client.updateProfilePicture(botID, buffer);
       await client.sendMessage(chatID, { text: "Profile picture updated" });
     } catch (error) {
-      console.error("Error in addpp command:", error);
+      print("error", "Error in addpp command:", error);
       await client.sendMessage(chatID, {
         text: "Failed to update profile picture.",
       });

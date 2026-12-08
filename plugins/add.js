@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "add",
@@ -44,7 +45,7 @@ export default {
         await sock.sendMessage(chatID, { text: "Failed to add user." });
       }
     } catch (e) {
-      console.error("add error:", e);
+      print("error", "add error:", e);
       await sock.sendMessage(chatID, { text: "Failed to add user." });
     }
   },

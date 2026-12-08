@@ -1,4 +1,5 @@
 import { toVideo } from "../lib/ffmpeg.js";
+import { print } from "../lib/log.js";
 
 export default {
   name: "mp4",
@@ -24,7 +25,7 @@ export default {
       const videoBuffer = await toVideo(buffer, mediaMessage.mimetype.split("/")[1]);
       await sock.sendMessage(chatID, { video: videoBuffer, mimetype: "video/mp4" }, { quoted: msg });
     } catch (e) {
-      console.error("tomp4 error:", e);
+      print("error", "tomp4 error:", e);
       await sock.sendMessage(chatID, {
         text: "Conversion to MP4 failed.",
       });

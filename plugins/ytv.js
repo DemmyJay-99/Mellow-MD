@@ -45,7 +45,7 @@ export default {
         print("error", "Failed to delete temp video file:" + error.message);
       }
     } catch (error) {
-      console.error("Error downloading YouTube video:", error);
+      print("error", "Error downloading YouTube video:", error);
       await sock.sendMessage(chatID, {
         text: "An error occurred while downloading the YouTube video.",
       });

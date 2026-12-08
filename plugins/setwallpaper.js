@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 const HELP =
   "Usage:\n" +
@@ -32,23 +33,18 @@ export default {
   aliases: ["wallpaper", "chatwallpaper", "settheme"],
   execute: async ({ client, sock, args, ...mellow }) => {
     const wa = client || sock;
-    const { chatID, chatIDisGroup, senderID, quotedMessage, fromMe } = mellow;
+    const { chatID, chatIDisGroup, senderID, quotedMessage } = mellow;
 
     if (!chatIDisGroup) {
       return wa.sendMessage(chatID, { text: "This command only works in groups." });
     }
 
-    const isAdmin = fromMe || (await isSenderAdmin(wa, senderID, chatID));
+    const isAdmin = await isSenderAdmin(wa, senderID, chatID);
     if (!isAdmin) {
       return wa.sendMessage(chatID, { text: "Admin only." });
     }
 
     const chatTheme = wa.chatTheme || wa.client?.chatTheme;
-    if (!chatTheme || typeof chatTheme.set !== "function") {
-      return wa.sendMessage(chatID, {
-        text: "Chat theme is unavailable on this session. Make sure the bot is connected with the chat-theme plugin enabled.",
-      });
-    }
 
     const sub = (args[0] || "").toLowerCase();
 
@@ -103,7 +99,7 @@ export default {
 
       return wa.sendMessage(chatID, { text: HELP });
     } catch (error) {
-      console.error("setwallpaper error:", error);
+      print("error", "setwallpaper error:", error);
       return wa.sendMessage(chatID, {
         text: `Failed to set chat wallpaper: ${error?.message || error}`,
       });

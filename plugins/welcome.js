@@ -1,4 +1,5 @@
 import { setWelcome, isSenderAdmin, isWelcomeOn } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export const handleWelcomeEvent = async (sock, chatID, participants) => {
   const isWelcomeEnabled = await isWelcomeOn(sock, chatID);
@@ -13,9 +14,9 @@ export const handleWelcomeEvent = async (sock, chatID, participants) => {
       const profilePicture = await sock.profilePictureUrl(participant.id);
       profilePictureUrl = profilePicture || "assets/default_profile.png";
     } catch (error) {
-      console.error(`Could not fetch profile picture for ${participant.id}:`, error);
+      print("error", `Could not fetch profile picture for ${participant.id}:`, error);
       profilePictureUrl = "assets/default_profile.png";
-    }
+    )
     await sock.sendMessage(chatID, {
       image: { url: profilePictureUrl },
       caption: welcomeMessage,

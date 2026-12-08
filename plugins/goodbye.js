@@ -1,4 +1,5 @@
 import { isGoodbyeOn, setGoodbye, isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 
 export const handleGoodbyeEvent = async (sock, chatID, participants) => {
   const isGoodByeEnabled = await isGoodbyeOn(sock, chatID);
@@ -12,9 +13,9 @@ export const handleGoodbyeEvent = async (sock, chatID, participants) => {
       const profilePicture = await sock.profilePictureUrl(participant.id);
       profilePictureUrl = profilePicture || "assets/default_profile.png";
     } catch (error) {
-      console.error(`Could not fetch profile picture for ${participant.id}:`, error);
+      print("error", `Could not fetch profile picture for ${participant.id}:`, error);
       profilePictureUrl = "assets/default_profile.png";
-    }
+    )
     await sock.sendMessage(chatID, {
       image: { url: profilePictureUrl },
       caption: goodbyeMessage,

@@ -1,4 +1,5 @@
 import { isSenderAdmin } from "../lib/index.js";
+import { print } from "../lib/log.js";
 export default {
   name: "gpp",
   description: "Set group profile picture",
@@ -25,7 +26,7 @@ export default {
       const imageBuffer = await sock.downloadBuffer(media);
       await sock.updateProfilePicture(chatID, imageBuffer);
     } catch (error) {
-      console.error("Error updating group profile picture:", error);
+      print("error", "Error updating group profile picture:", error);
       await sock.sendMessage(chatID, { text: "Failed to update group profile picture." });
     }
   },

@@ -1,4 +1,5 @@
 import { decode } from "morsee";
+import { print } from "../lib/log.js";
 
 export default {
   name: "demorse",
@@ -25,7 +26,7 @@ export default {
         text: demorse,
       });
     } catch (error) {
-      console.error("Error converting morse code to text:", error);
+      print("error", "Error converting morse code to text:", error);
       await sock.sendMessage(chatID, {
         text: "Error converting morse code to text: " + error.message,
       });

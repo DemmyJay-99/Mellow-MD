@@ -109,7 +109,7 @@ export const handleMessageRevocation = async (sock, message) => {
       );
     }
   } catch (error) {
-    console.error("Error handling message revocation:", error);
+    print("error", "Error handling message revocation:", error);
   }
 };
 

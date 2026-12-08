@@ -1,4 +1,5 @@
 import { toOpus } from "../lib/ffmpeg.js";
+import { print } from "../lib/log.js";
 export default {
   name: "vnote",
   description: "Convert audio/video to vnote",
@@ -35,7 +36,7 @@ export default {
         { quoted: msg },
       );
     } catch (e) {
-      console.error("vnote error:", e);
+      print("error", "vnote error:", e);
       await sock.sendMessage(chatID, {
         text: "Conversion to vnote failed.",
       });
