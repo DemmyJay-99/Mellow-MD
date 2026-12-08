@@ -43,9 +43,10 @@ export default {
       });
     }
     const action = args[0]?.toLowerCase();
+    const enabledStatus = await isGoodbyeOn(sock, chatID);
     if (!action || !["on", "off"].includes(action)) {
       return sock.sendMessage(chatID, {
-        text: "Usage: goodbye <on|off>",
+        text: `Goodbye messages: ${enabledStatus ? "on" : "off"}\n\nUsage: goodbye <on|off>`,
       });
     }
     const enabled = action === "on";

@@ -93,13 +93,17 @@ export default {
         text: "You are not an admin.",
       });
     }
-    const action = args[0];
+    const action = args[0]?.toLowerCase();
+    const groupConfig = await getGroupConfig(sock, chatID);
     if (!action) {
       return sock.sendMessage(chatID, {
-        text: "Please provide an action: on, off or set <action>.",
+        text:
+          `Antilink\n` +
+          `Status: ${groupConfig.enabled ? "on" : "off"}\n` +
+          `Action: ${groupConfig.action || "delete"}\n\n` +
+          `Usage: antilink on|off|set <warn|kick|delete>`,
       });
     }
-    const groupConfig = await getGroupConfig(sock, chatID);
     if (action === "on") {
       await setGroupConfig(sock, chatID, { ...groupConfig, enabled: true });
       await sock.sendMessage(chatID, {

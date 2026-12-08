@@ -84,13 +84,17 @@ export default {
         text: "You are not an admin.",
       });
     }
-    const action = args[0];
+    const action = args[0]?.toLowerCase();
+    const config = await getAntigStatus(sock, chatID);
     if (!action) {
       return sock.sendMessage(chatID, {
-        text: "Please provide an action: on, off or set <action>.",
+        text:
+          `Anti-group-status\n` +
+          `Status: ${config.enabled ? "on" : "off"}\n` +
+          `Action: ${config.action || "delete"}\n\n` +
+          `Usage: antigstatus on|off|set <warn|kick|delete>`,
       });
     }
-    const config = await getAntigStatus(sock, chatID);
     if (action === "on") {
       await setAntigStatus(sock, chatID, { ...config, enabled: true });
       await sock.sendMessage(chatID, {

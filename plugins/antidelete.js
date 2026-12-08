@@ -122,10 +122,12 @@ export default {
   ownerOnly: true,
   execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
-    const action = args[0];
+    const rawAction = args[0];
+    const action = rawAction?.toLowerCase();
+    const current = await getAntidelete(sock);
     if (!action) {
       return sock.sendMessage(chatID, {
-        text: "Please provide an action: me, jid, or off.",
+        text: `Antidelete\nStatus: ${current || "off"}\n\nUsage: antidelete <me|jid|off>`,
       });
     }
     if (action === "me") {
@@ -138,8 +140,8 @@ export default {
       return sock.sendMessage(chatID, {
         text: "Antidelete feature has been turned off.",
       });
-    } else if (isJid(action)) {
-      await setAntidelete(sock, action);
+    } else if (isJid(rawAction)) {
+      await setAntidelete(sock, rawAction);
       return sock.sendMessage(chatID, {
         text: "Deleted messages will be sent to the specified JID.",
       });

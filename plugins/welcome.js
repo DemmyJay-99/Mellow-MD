@@ -44,9 +44,10 @@ export default {
       });
     }
     const action = args[0]?.toLowerCase();
+    const enabledStatus = await isWelcomeOn(sock, chatID);
     if (!action || !["on", "off"].includes(action)) {
       return sock.sendMessage(chatID, {
-        text: "Usage: welcome <on|off>",
+        text: `Welcome messages: ${enabledStatus ? "on" : "off"}\n\nUsage: welcome <on|off>`,
       });
     }
     const enabled = action === "on";
