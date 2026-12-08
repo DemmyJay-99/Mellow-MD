@@ -1,6 +1,7 @@
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { print } from "../lib/log.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -138,7 +139,7 @@ export async function startPairingHub({ port, host, sessions = [] } = {}) {
   });
 
   server.on("close", () => {
-    console.log("Pairing dashboard closed.");
+    print("info", "Pairing dashboard closed.");
   });
 
   const address = server.address();
@@ -146,10 +147,8 @@ export async function startPairingHub({ port, host, sessions = [] } = {}) {
   const shownHost = listenHost === "0.0.0.0" || listenHost === "::" ? "localhost" : listenHost;
   const url = `http://${shownHost}:${shownPort}`;
 
-  console.log("");
-  console.log("Pairing dashboard ready.");
-  console.log(`Open ${url} to manage and pair sessions.`);
-  console.log("");
+  print("info", "Pairing dashboard ready.");
+  print("info", `Open ${url} to manage and pair sessions.`);
 
   return { server, add, remove, url };
 }
