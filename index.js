@@ -30,7 +30,6 @@ setInterval(
 
 async function createSession(session, logger) {
   const { id } = session;
-  const log = (type, message) => print(type, `[${id}] ${message}`);
 
   const authDb = resolveAuthDb(id);
   const sqlite = createSqliteStore({ path: authDb, driver: "auto" });
@@ -71,6 +70,12 @@ async function createSession(session, logger) {
     sessionId: id,
     storeSessionId: STORE_NAMESPACE,
   });
+
+  const log = (type, message) => {
+    const jid = whatsapp.user.jid || whatsapp.user.id;
+    const label = jid ? jid.split("@")[0].split(":")[0] : id;
+    print(type, `[${label}] ${message}`);
+  };
 
   return { id, client, store, whatsapp, log };
 }
