@@ -15,7 +15,7 @@ export const handleGoodbyeEvent = async (sock, chatID, participants) => {
     } catch (error) {
       print("error", `Could not fetch profile picture for ${participant.id}:`, error);
       profilePictureUrl = "assets/default_profile.png";
-    )
+    }
     await sock.sendMessage(chatID, {
       image: { url: profilePictureUrl },
       caption: goodbyeMessage,
