@@ -14,6 +14,7 @@ import fs from "fs";
 import { startPairingHub } from "./express/pair.js";
 import { loadSessions, resolveAuthDb } from "./lib/sessions.js";
 import { chatThemePlugin } from "./lib/chat-theme.js";
+import { createMediaProcessor } from "@zapo-js/media-utils";
 
 const STORE_NAMESPACE = "default";
 
@@ -59,6 +60,14 @@ async function createSession(session, logger) {
       sessionId: STORE_NAMESPACE,
       connectTimeoutMs: 15_000,
       nodeQueryTimeoutMs: 30_000,
+      media: {
+        processor: createMediaProcessor(),
+        generateStickerThumbnail: true,
+        generateThumbnail: true,
+        generateProbe: true,
+        generateWaveform: true,
+        normalizeVoiceNote: true,
+      },
       history: { enabled: true, requireFullSync: true },
       plugins: [chatThemePlugin],
     },
