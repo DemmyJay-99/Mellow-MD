@@ -3,7 +3,7 @@ configDotenv({
   quiet: true,
   path: "./config.env",
 });
-import { print } from "./lib/log.js";
+import { print, runWithLogContext } from "./lib/log.js";
 import { handleGroupUpdate, handleMessage } from "./lib/handlers.js";
 import { pullLatestUpdates } from "./lib/update.js";
 import messagem from "./lib/message.js";
@@ -82,87 +82,103 @@ async function createSession(session, logger) {
     storeSessionId: STORE_NAMESPACE,
   });
 
-  const log = (type, message) => {
-    const jid = whatsapp.user.jid || whatsapp.user.id;
-    const label = jid ? jid.split("@")[0].split(":")[0] : id;
-    print(type, `[${label}] ${message}`);
+  const ctx = {
+    sessionId: id,
+    get label() {
+      const jid = whatsapp.user?.jid || whatsapp.user?.id;
+      return jid ? jid.split("@")[0].split(":")[0] : id;
+    },
   };
 
-  return { id, client, store, whatsapp, log };
+  const log = (type, message) => runWithLogContext(ctx, () => print(type, message));
+
+  return { id, client, store, whatsapp, log, ctx };
 }
 
-async function activateSession({ client, whatsapp, log }) {
-  client.on("message", async (event) => {
-    const message = whatsapp.normalizeMessage(event);
-    await handleMessage(whatsapp, { message });
-  });
+async function activateSession({ client, whatsapp, log, ctx }) {
+  const run = (fn) => runWithLogContext(ctx, fn);
 
-  client.on("group", async (update) => {
-    try {
-      await handleGroupUpdate(whatsapp, update);
-    } catch (error) {
-      log("error", "Error in group participants update handler: " + error.message);
-    }
-  });
+  client.on("message", async (event) =>
+    run(async () => {
+      const message = whatsapp.normalizeMessage(event);
+      await handleMessage(whatsapp, { message });
+    }),
+  );
+
+  client.on("group", async (update) =>
+    run(async () => {
+      try {
+        await handleGroupUpdate(whatsapp, update);
+      } catch (error) {
+        log("error", "Error in group participants update handler: " + error.message);
+      }
+    }),
+  );
 
   let hasConnected = false;
   let reconnectTimer = null;
 
   const scheduleReconnect = () => {
     if (reconnectTimer) return;
-    reconnectTimer = setTimeout(async () => {
-      reconnectTimer = null;
-      log("connection", "Reconnecting...");
-      try {
-        await client.connect();
-      } catch (error) {
-        log("error", "Reconnect failed: " + error.message);
-        scheduleReconnect();
-      }
+    reconnectTimer = setTimeout(() => {
+      run(async () => {
+        reconnectTimer = null;
+        log("connection", "Reconnecting...");
+        try {
+          await client.connect();
+        } catch (error) {
+          log("error", "Reconnect failed: " + error.message);
+          scheduleReconnect();
+        }
+      });
     }, 5000);
   };
 
-  client.on("connection", async ({ status, reason, isLogout }) => {
-    if (status === "open") {
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-      }
-      if (hasConnected) {
-        log("connection", "Reconnected to whatsapp");
-        return;
-      }
-      hasConnected = true;
-      log("connection", "Connected to whatsapp");
-      try {
-        const text = await messagem();
-        const { connected } = client.getState();
-        if (connected) {
-          const credentials = client.getCredentials();
-          const user = credentials?.meLid || credentials?.meJid;
-          if (user) {
-            await whatsapp.sendMessage(user, { text, linkPreview: true });
-          }
+  client.on("connection", async ({ status, reason, isLogout }) =>
+    run(async () => {
+      if (status === "open") {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
         }
-      } catch (error) {
-        log("error", "Failed to send startup message: " + error.message);
-      }
-      return;
-    }
-
-    if (status === "close") {
-      log("error", `Connection closed: ${reason}${isLogout ? " (logged out)" : ""}`);
-      if (isLogout) {
-        log("error", "Device was unlinked. Restart the bot to pair this session again.");
+        if (hasConnected) {
+          log("connection", "Reconnected to whatsapp");
+          return;
+        }
+        hasConnected = true;
+        log("connection", "Connected to whatsapp");
+        try {
+          const text = await messagem();
+          const { connected } = client.getState();
+          if (connected) {
+            const credentials = client.getCredentials();
+            const user = credentials?.meLid || credentials?.meJid;
+            if (user) {
+              await whatsapp.sendMessage(user, { text, linkPreview: true });
+            }
+          }
+        } catch (error) {
+          log("error", "Failed to send startup message: " + error.message);
+        }
         return;
       }
-      scheduleReconnect();
-    }
-  });
 
-  await client.connect().catch((error) => {
-    log("error", "Failed to connect: " + error.message);
-    scheduleReconnect();
+      if (status === "close") {
+        log("error", `Connection closed: ${reason}${isLogout ? " (logged out)" : ""}`);
+        if (isLogout) {
+          log("error", "Device was unlinked. Restart the bot to pair this session again.");
+          return;
+        }
+        scheduleReconnect();
+      }
+    }),
+  );
+
+  await run(async () => {
+    await client.connect().catch((error) => {
+      log("error", "Failed to connect: " + error.message);
+      scheduleReconnect();
+    });
   });
 }
 
@@ -194,11 +210,13 @@ const startBot = async () => {
   });
 
   for (const entry of prepared) {
-    if (entry.client.getState().registered) {
-      entry.log("info", "Registered session found");
-    } else {
-      entry.log("info", `No registered session found. Open ${hub.url} to pair it.`);
-    }
+    runWithLogContext(entry.ctx, () => {
+      if (entry.client.getState().registered) {
+        entry.log("info", "Registered session found");
+      } else {
+        entry.log("info", `No registered session found. Open ${hub.url} to pair it.`);
+      }
+    });
   }
 
   await Promise.allSettled(prepared.map((entry) => activateSession(entry)));
