@@ -23,3 +23,7 @@ baileys_store.db-wal
 baileys_store.db-shm
 yarn.lock
 .auth/
+# antidelete cache
+tmp/antidelete/
+data/antidelete.sqlite
+data/antidelete.sqlite-*
