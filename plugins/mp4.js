@@ -1,34 +1,31 @@
+import { unwrapMessage } from "zapo-js";
 import { toVideo } from "../lib/ffmpeg.js";
+import { animatedStickerToVideo } from "../lib/media.js";
 import { print } from "../lib/log.js";
 
 export default {
   name: "mp4",
-  description: "Convert video to mp4 format",
-  usage: ".mp4 <video> or reply to a video with .mp4",
+  description: "Convert a video or animated sticker to MP4",
+  usage: "Reply to a video, document, or animated sticker with .mp4",
   category: "Media",
-  execute: async ({ sock, msg, ...mellow }) => {
-    const { quotedMessage, chatID } = mellow;
-    const mediaMessage = quotedMessage?.videoMessage || quotedMessage?.documentMessage;
-    if (!mediaMessage) {
-      return await sock.sendMessage(chatID, {
-        text: "Reply to a video or document message.",
-      });
+  execute: async ({ sock, msg, chatID, quotedMessage }) => {
+    const quoted = unwrapMessage(quotedMessage ?? {});
+    const mediaKey = ["videoMessage", "documentMessage", "stickerMessage"].find((key) => quoted[key]);
+    if (!mediaKey) {
+      return sock.sendMessage(chatID, { text: "Reply to a video, document, or animated sticker with .mp4." });
     }
+
     try {
-      const type = quotedMessage?.videoMessage ? "video" : "document";
-      const stream = await sock.downloadContentFromMessage(mediaMessage, type);
-      const chunks = [];
-      for await (const chunk of stream) {
-        chunks.push(chunk);
+      const source = await sock.downloadBuffer({ [mediaKey]: quoted[mediaKey] });
+      const video =
+        mediaKey === "stickerMessage" ? await animatedStickerToVideo(source) : await toVideo(source, "video");
+      if (!video) {
+        return sock.sendMessage(chatID, { text: "Reply to an animated sticker to convert it to MP4." });
       }
-      const buffer = Buffer.concat(chunks);
-      const videoBuffer = await toVideo(buffer, mediaMessage.mimetype.split("/")[1]);
-      await sock.sendMessage(chatID, { video: videoBuffer, mimetype: "video/mp4" }, { quoted: msg });
-    } catch (e) {
-      print("error", "tomp4 error:", e);
-      await sock.sendMessage(chatID, {
-        text: "Conversion to MP4 failed.",
-      });
+      await sock.sendMessage(chatID, { video, mimetype: "video/mp4" }, { quoted: msg });
+    } catch (error) {
+      print("error", "MP4 conversion failed", error);
+      await sock.sendMessage(chatID, { text: "Conversion to MP4 failed." });
     }
   },
 };
