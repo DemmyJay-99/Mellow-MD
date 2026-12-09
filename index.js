@@ -48,7 +48,7 @@ async function createSession(session, logger) {
       senderKey: "sqlite",
       appState: "sqlite",
       privacyToken: "sqlite",
-      messages: "memory",
+      messages: "sqlite",
       threads: "sqlite",
       contacts: "sqlite",
     },
