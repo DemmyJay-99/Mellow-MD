@@ -30,7 +30,7 @@ export default {
   description: "Set a WhatsApp group chat wallpaper/theme",
   category: "Group",
   usage: HELP,
-  aliases: ["wallpaper", "chatwallpaper", "settheme"],
+  aliases: ["wallpaper", "chatwallpaper"],
   execute: async ({ client, sock, args, ...mellow }) => {
     const wa = client || sock;
     const { chatID, chatIDisGroup, senderID, quotedMessage } = mellow;
