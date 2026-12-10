@@ -12,7 +12,7 @@ import { createStore, WaClient, createPinoLogger } from "zapo-js";
 import { createSqliteStore } from "@zapo-js/store-sqlite";
 import fs from "fs";
 import { startPairingHub } from "./express/pair.js";
-import { loadSessions, resolveAuthDb } from "./lib/sessions.js";
+import { appendSession, loadSessions, removeSession, resolveAuthDb } from "./lib/sessions.js";
 import { chatThemePlugin } from "./lib/chat-theme.js";
 import { createMediaProcessor } from "@zapo-js/media-utils";
 
@@ -74,7 +74,12 @@ async function createSession(session, logger) {
     logger,
   );
 
-  await client.auth.loadOrCreateCredentials();
+  try {
+    await client.auth.loadOrCreateCredentials();
+  } catch (error) {
+    await store.destroy().catch((cleanupError) => print("error", `[${id}] ${cleanupError.message}`));
+    throw error;
+  }
 
   const whatsapp = new whatsappClient(client, {
     store,
@@ -92,11 +97,15 @@ async function createSession(session, logger) {
 
   const log = (type, message) => runWithLogContext(ctx, () => print(type, message));
 
-  return { id, client, store, whatsapp, log, ctx };
+  const lifecycle = createSessionLifecycle({ client, store, whatsapp, log, ctx });
+  return { id, client, store, log, ctx, ...lifecycle };
 }
 
-async function activateSession({ client, whatsapp, log, ctx }) {
-  const run = (fn) => runWithLogContext(ctx, fn);
+function createSessionLifecycle({ client, store, whatsapp, log, ctx }) {
+  let stopped = false;
+  const run = (fn) => {
+    if (!stopped) return runWithLogContext(ctx, fn);
+  };
 
   client.on("message", async (event) =>
     run(async () => {
@@ -119,7 +128,7 @@ async function activateSession({ client, whatsapp, log, ctx }) {
   let reconnectTimer = null;
 
   const scheduleReconnect = () => {
-    if (reconnectTimer) return;
+    if (stopped || reconnectTimer) return;
     reconnectTimer = setTimeout(() => {
       run(async () => {
         reconnectTimer = null;
@@ -127,6 +136,7 @@ async function activateSession({ client, whatsapp, log, ctx }) {
         try {
           await client.connect();
         } catch (error) {
+          if (stopped) return;
           log("error", "Reconnect failed: " + error.message);
           scheduleReconnect();
         }
@@ -150,7 +160,7 @@ async function activateSession({ client, whatsapp, log, ctx }) {
         try {
           const text = await messagem();
           const { connected } = client.getState();
-          if (connected) {
+          if (!stopped && connected) {
             const credentials = client.getCredentials();
             const user = credentials?.meLid || credentials?.meJid;
             if (user) {
@@ -174,16 +184,28 @@ async function activateSession({ client, whatsapp, log, ctx }) {
     }),
   );
 
-  await run(async () => {
-    await client.connect().catch((error) => {
-      log("error", "Failed to connect: " + error.message);
-      scheduleReconnect();
-    });
-  });
+  return {
+    async start() {
+      await run(async () => {
+        await client.connect().catch((error) => {
+          if (stopped) return;
+          log("error", "Failed to connect: " + error.message);
+          scheduleReconnect();
+        });
+      });
+    },
+    async stop() {
+      stopped = true;
+      clearTimeout(reconnectTimer);
+      await client.disconnect();
+      await store.destroy().catch((error) => log("error", `Failed to close storage: ${error.message}`));
+    },
+  };
 }
 
 const startBot = async () => {
-  const sessions = loadSessions();
+  const sessionsFile = process.env.SESSIONS_FILE || "./sessions.json";
+  const sessions = loadSessions(sessionsFile);
 
   if (!fs.existsSync(".auth")) {
     fs.mkdirSync(".auth", { recursive: true });
@@ -201,12 +223,25 @@ const startBot = async () => {
     print("error", `[${sessions[index].id}] Failed to start: ${result.reason?.message || result.reason}`);
   });
 
-  if (!prepared.length) {
+  if (sessions.length && !prepared.length) {
     process.exit(1);
   }
 
   const hub = await startPairingHub({
-    sessions: prepared.map(({ id, client }) => ({ id, client })),
+    sessions: prepared,
+    prepareSession: async (id) => {
+      const entry = await createSession({ id }, logger);
+      let saved = false;
+      try {
+        saved = appendSession(sessionsFile, id);
+      } finally {
+        if (!saved) {
+          await entry.store.destroy().catch((error) => entry.log("error", `Failed to close storage: ${error.message}`));
+        }
+      }
+      return saved ? entry : null;
+    },
+    removeFromRegistry: (id) => removeSession(sessionsFile, id),
   });
 
   for (const entry of prepared) {
@@ -219,7 +254,7 @@ const startBot = async () => {
     });
   }
 
-  await Promise.allSettled(prepared.map((entry) => activateSession(entry)));
+  await Promise.allSettled(prepared.map((entry) => entry.start()));
 };
 
 startBot().catch((error) => {

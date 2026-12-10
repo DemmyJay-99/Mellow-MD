@@ -95,6 +95,29 @@
         display: block;
       }
 
+      .add-session-form {
+        display: grid;
+        gap: 10px;
+        max-width: 460px;
+        margin-top: 28px;
+      }
+
+      .add-session-fields {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .add-session-fields input {
+        flex: 1 1 160px;
+        width: auto;
+        min-width: 0;
+      }
+
+      .add-session-form .result {
+        margin-top: 0;
+      }
+
       .sessions {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -292,6 +315,20 @@
         opacity: 0.55;
       }
 
+      .remove-session {
+        align-self: flex-start;
+        margin-top: 16px;
+        padding: 8px 10px;
+        border-color: #4a2626;
+        background: transparent;
+        color: #fca5a5;
+      }
+
+      .remove-session:hover:not(:disabled) {
+        background: #331b1b;
+        border-color: #7d2020;
+      }
+
       .result {
         display: none;
         margin-top: 16px;
@@ -365,6 +402,15 @@
           <div id="alert" class="alert" role="status"></div>
         </header>
 
+        <form id="add-session" class="add-session-form">
+          <label for="new-session-id">Session ID</label>
+          <div class="add-session-fields">
+            <input id="new-session-id" placeholder="e.g. work" autocomplete="off" spellcheck="false" required />
+            <button type="submit">Add session</button>
+          </div>
+          <div id="add-session-result" class="result" role="status"></div>
+        </form>
+
         <section id="sessions" class="sessions" aria-live="polite"></section>
       </main>
     </div>
@@ -372,17 +418,22 @@
     <script>
       const sessionsElement = document.getElementById("sessions");
       const alertElement = document.getElementById("alert");
+      const addSessionForm = document.getElementById("add-session");
+      const addSessionInput = document.getElementById("new-session-id");
+      const addSessionButton = addSessionForm.querySelector("button");
+      const addSessionResult = document.getElementById("add-session-result");
       const cards = new Map();
+      let refreshSequence = 0;
+      let appliedRefresh = 0;
 
       function setAlert(message) {
         alertElement.textContent = message;
         alertElement.className = message ? "alert visible" : "alert";
       }
 
-      function setResult(entry, message, kind) {
-        entry.result.className = "result visible " + kind;
-        entry.result.replaceChildren();
-        entry.result.textContent = message;
+      function setResult(result, message, kind) {
+        result.className = "result visible " + kind;
+        result.textContent = message;
       }
 
       function showCode(entry, code, formattedCode) {
@@ -462,11 +513,15 @@
         const pairArea = document.createElement("div");
         pairArea.className = "pair-area";
 
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "remove-session";
+
         const result = document.createElement("div");
         result.className = "result";
         result.setAttribute("role", "status");
 
-        card.append(head, copy, pairArea, result);
+        card.append(head, copy, pairArea, removeButton, result);
         sessionsElement.append(card);
 
         const entry = {
@@ -475,12 +530,15 @@
           badge,
           copy,
           pairArea,
+          removeButton,
           result,
           input: null,
           button: null,
+          removing: false,
           session,
         };
 
+        removeButton.addEventListener("click", () => removeSession(entry));
         cards.set(session.id, entry);
         updateCard(entry, session);
         return entry;
@@ -488,8 +546,16 @@
 
       function updateCard(entry, session) {
         entry.session = session;
+        entry.removeButton.hidden = !session.removable;
+        entry.removeButton.disabled = entry.removing || session.pairing;
+        entry.removeButton.textContent = session.removing ? "Retry removal" : "Remove session";
+        entry.removeButton.setAttribute("aria-label", entry.removeButton.textContent + " " + entry.id);
 
-        if (session.pairing) {
+        if (entry.removing || session.removing) {
+          entry.badge.textContent = entry.removing ? "Removing..." : "Removal pending";
+          entry.badge.className = "badge pending";
+          entry.copy.textContent = "";
+        } else if (session.pairing) {
           entry.badge.textContent = "Pairing...";
           entry.badge.className = "badge pairing";
           entry.copy.textContent = "requesting a pairing code from whatsapp...";
@@ -503,7 +569,7 @@
           entry.copy.textContent = "not paired yet. enter the phone number to generate a code.";
         }
 
-        if (session.registered) {
+        if (session.registered || session.removing) {
           if (entry.input) {
             entry.input = null;
             entry.button = null;
@@ -517,7 +583,44 @@
         }
 
         if (entry.button) {
-          entry.button.disabled = Boolean(session.pairing);
+          entry.button.disabled = Boolean(session.pairing || entry.removing);
+        }
+      }
+
+      async function addSession(event) {
+        event.preventDefault();
+        if (addSessionButton.disabled) return;
+
+        const id = addSessionInput.value.trim();
+        if (!id) {
+          setResult(addSessionResult, "Enter a session ID.", "error");
+          return;
+        }
+
+        addSessionInput.disabled = true;
+        addSessionButton.disabled = true;
+        setResult(addSessionResult, "Adding session...", "info");
+
+        try {
+          const response = await fetch("/api/sessions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(data.error || "Could not add the session. Please try again.");
+          }
+
+          addSessionForm.reset();
+          setResult(addSessionResult, `Added session "${data.id}".`, "success");
+          await refresh();
+          cards.get(data.id)?.input?.focus();
+        } catch (error) {
+          setResult(addSessionResult, error.message, "error");
+        } finally {
+          addSessionInput.disabled = false;
+          addSessionButton.disabled = false;
         }
       }
 
@@ -526,13 +629,13 @@
 
         const phoneNumber = entry.input.value.trim();
         if (!phoneNumber) {
-          setResult(entry, "Enter your phone number first.", "error");
+          setResult(entry.result, "Enter your phone number first.", "error");
           return;
         }
 
         entry.session = { ...entry.session, pairing: true };
         updateCard(entry, entry.session);
-        setResult(entry, "Requesting your pairing code...", "info");
+        setResult(entry.result, "Requesting your pairing code...", "info");
 
         try {
           const response = await fetch("/api/sessions/" + encodeURIComponent(entry.id) + "/pair", {
@@ -549,7 +652,7 @@
 
           showCode(entry, data.code, data.formattedCode);
         } catch (error) {
-          setResult(entry, error.message, "error");
+          setResult(entry.result, error.message, "error");
         } finally {
           entry.session = { ...entry.session, pairing: false };
           updateCard(entry, entry.session);
@@ -557,7 +660,37 @@
         }
       }
 
+      async function removeSession(entry) {
+        if (entry.removeButton.disabled) return;
+
+        entry.removing = true;
+        updateCard(entry, entry.session);
+        setResult(entry.result, "Removing session...", "info");
+
+        try {
+          const response = await fetch("/api/sessions/" + encodeURIComponent(entry.id), { method: "DELETE" });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(data.error || "Could not remove the session. Please try again.");
+          }
+
+          appliedRefresh = ++refreshSequence;
+          if (cards.get(entry.id) === entry) {
+            entry.card.remove();
+            cards.delete(entry.id);
+          }
+          addSessionInput.focus();
+        } catch (error) {
+          setResult(entry.result, error.message, "error");
+        } finally {
+          entry.removing = false;
+          if (cards.get(entry.id) === entry) updateCard(entry, entry.session);
+          await refresh();
+        }
+      }
+
       async function refresh() {
+        const request = ++refreshSequence;
         try {
           const response = await fetch("/api/sessions", { cache: "no-store" });
           if (!response.ok) {
@@ -565,6 +698,9 @@
           }
 
           const data = await response.json();
+          if (request < appliedRefresh) return;
+          appliedRefresh = request;
+
           const sessions = Array.isArray(data.sessions) ? data.sessions : [];
           const seen = new Set();
 
@@ -583,10 +719,14 @@
 
           setAlert(sessions.length ? "" : "No sessions are configured.");
         } catch (error) {
-          setAlert(error.message);
+          if (request >= appliedRefresh) {
+            appliedRefresh = request;
+            setAlert(error.message);
+          }
         }
       }
 
+      addSessionForm.addEventListener("submit", addSession);
       refresh();
       setInterval(refresh, 3000);
     </script>
