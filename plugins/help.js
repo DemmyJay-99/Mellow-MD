@@ -7,11 +7,9 @@ export default {
   usage: "help to get a list of all commands, or help <command> to get help for a specific command",
   execute: async ({ sock, args, ...mellow }) => {
     const { chatID } = mellow;
-    const plugins = await commandHandler.getPlugins();
-
     if (args[0]) {
       const query = args[0].toLowerCase();
-      const command = plugins.find((p) => p.name.toLowerCase() === query || (p.aliases && p.aliases.includes(query)));
+      const command = commandHandler.getCommand(query, sock)?.command;
       if (!command) {
         await sock.sendMessage(chatID, {
           text: `Command ${query} not found`,
@@ -32,6 +30,7 @@ export default {
       return await sock.sendMessage(chatID, { text: helpText });
     }
 
+    const plugins = await commandHandler.getPlugins(sock);
     let helpText = "Available commands:\n\n";
     for (const command of plugins) {
       helpText += `*${command.name}* - ${command.description}\n`;

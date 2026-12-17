@@ -1,81 +1,45 @@
 import { commandHandler } from "../lib/command.js";
-import path from "path";
-import { fileURLToPath } from "url";
-import fs from "fs";
-import { writeFile } from "fs/promises";
 import { explicitLog, print } from "../lib/log.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 export default {
   name: "plugin",
-  description: "Install external plugins",
+  description: "Install an external plugin",
   usage: "plugin <url> or reply to url with plugin",
   category: "Bot",
   aliases: ["install"],
   ownerOnly: true,
-  execute: async ({ sock, args, ...mellow }) => {
-    const { chatID, quotedMessageText } = mellow;
+  execute: async ({ sock, args = [], chatID, quotedMessageText }) => {
     const text = args[0] || quotedMessageText;
     if (!text) {
-      return await sock.sendMessage(chatID, { text: "No URL provided" });
+      return sock.sendMessage(chatID, { text: "No URL provided" });
     }
-    let parsedUrl;
+
+    let url;
     try {
-      parsedUrl = new URL(text);
-    } catch (err) {
-      print("error", err.message);
-      return await sock.sendMessage(chatID, { text: "Invalid URL" });
+      url = new URL(text);
+    } catch {
+      return sock.sendMessage(chatID, { text: "Invalid URL" });
     }
-    const allowedHosts = ["gist.github.com"];
-    if (!allowedHosts.includes(parsedUrl.host)) {
-      return await sock.sendMessage(chatID, { text: "URL host not allowed." });
+    if (url.host !== "gist.github.com") {
+      return sock.sendMessage(chatID, { text: "URL host not allowed." });
     }
-    const gistId = parsedUrl.pathname.split("/").filter(Boolean).pop();
-    const url = `https://api.github.com/gists/${gistId}`;
+
+    const gistId = url.pathname.split("/").filter(Boolean).at(-1)?.toLowerCase();
+    if (!gistId || !/^[a-f0-9]+$/.test(gistId)) {
+      return sock.sendMessage(chatID, { text: "Invalid Gist URL." });
+    }
+
     try {
-      const res = await fetch(url, {
-        headers: {
-          Accept: "application/vnd.github+json",
-          "X-GitHub-Api-Version": "2026-03-10",
-        },
-      });
-
-      if (!res.ok) {
-        throw new Error(`GitHub API failed: ${res.status}`);
-      }
-      const gist = await res.json();
-      const files = Object.values(gist.files);
-
-      const jsFiles = files.filter((file) => file.filename.endsWith(".js"));
-
-      if (jsFiles.length === 0) {
-        return await sock.sendMessage(chatID, {
-          text: "No .js plugin found in the Gist.",
-        });
-      }
-      const plugin = jsFiles[0];
-      const pluginRes = await fetch(plugin.raw_url);
-      if (!pluginRes.ok) {
-        throw new Error(`Failed to download ${plugin.filename}`);
+      const { name, conflict } = await commandHandler.installExternalPlugin(sock, gistId);
+      if (conflict) {
+        return sock.sendMessage(chatID, { text: `Command or alias "${conflict}" is already in use.` });
       }
 
-      const body = await pluginRes.text();
-      const pluginFolder = path.join(__dirname, "eplugins");
-      const filePath = path.join(pluginFolder, plugin.filename);
-      if (!fs.existsSync(pluginFolder)) {
-        fs.mkdirSync(pluginFolder, { recursive: true });
-      }
-      await writeFile(filePath, body);
-      await sock.sendMessage(chatID, { text: "Installing...." });
-      explicitLog("Installing....");
-      const command = await commandHandler.loadCommand(filePath);
-      await sock.sendMessage(chatID, { text: `Installed ${command}` });
-      explicitLog(`Installed ${command}`);
-    } catch (err) {
-      print("error", "Error installing plugin:", err);
-      await sock.sendMessage(chatID, { text: "Failed to install plugin" });
+      explicitLog(`Enabled ${name} for session ${sock.sessionId}`);
+      return await sock.sendMessage(chatID, { text: `Installed ${name}.` });
+    } catch (error) {
+      print("error", "Error installing plugin:", error);
+      return sock.sendMessage(chatID, { text: "Failed to install plugin" });
     }
   },
 };

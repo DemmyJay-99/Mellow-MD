@@ -19,7 +19,7 @@ export default {
   usage: "menu",
   execute: async ({ sock, ...mellow }) => {
     const { chatID, pushname } = mellow;
-    const cmds = commandHandler.getCommands() || [];
+    const cmds = commandHandler.getCommands(sock);
     if (cmds.length === 0) {
       await sock.sendMessage(chatID, { text: "No commands loaded." });
       return;
@@ -65,7 +65,6 @@ export default {
     const time = dayjs()
       .tz(process.env.TIMEZONE || "UTC")
       .format("HH:mm:ss");
-    const plugins = await commandHandler.getPlugins();
     const version = p.version;
     const uptime = process.uptime();
     const formattedSeconds = formatSeconds(uptime);
@@ -94,7 +93,7 @@ export default {
       `┃★┃User: ${pushname || "Unknown"}\n` +
       `┃★┃Time: ${time}\n` +
       `┃★┃Day: ${day}\n` +
-      `┃★┃Plugins: ${plugins.length}\n` +
+      `┃★┃Plugins: ${cmds.length}\n` +
       `┃★┃Version: ${version}\n` +
       `┃★┃Uptime: ${formattedSeconds}\n` +
       `┃★┃CPU: ${cpuModel} (${cores} cores)\n` +

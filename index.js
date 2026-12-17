@@ -4,6 +4,7 @@ configDotenv({
   path: "./config.env",
 });
 import { print, runWithLogContext } from "./lib/log.js";
+import { commandHandler } from "./lib/command.js";
 import { handleGroupUpdate, handleMessage } from "./lib/handlers.js";
 import { pullLatestUpdates } from "./lib/update.js";
 import messagem from "./lib/message.js";
@@ -68,7 +69,6 @@ async function createSession(session, logger) {
         generateWaveform: true,
         normalizeVoiceNote: true,
       },
-      history: { enabled: true, requireFullSync: true },
       plugins: [chatThemePlugin],
     },
     logger,
@@ -76,6 +76,7 @@ async function createSession(session, logger) {
 
   try {
     await client.auth.loadOrCreateCredentials();
+    await commandHandler.prepareSession({ sessionId: id });
   } catch (error) {
     await store.destroy().catch((cleanupError) => print("error", `[${id}] ${cleanupError.message}`));
     throw error;
@@ -158,7 +159,7 @@ function createSessionLifecycle({ client, store, whatsapp, log, ctx }) {
         hasConnected = true;
         log("connection", "Connected to whatsapp");
         try {
-          const text = await messagem();
+          const text = await messagem(whatsapp);
           const { connected } = client.getState();
           if (!stopped && connected) {
             const credentials = client.getCredentials();
@@ -206,6 +207,7 @@ function createSessionLifecycle({ client, store, whatsapp, log, ctx }) {
 const startBot = async () => {
   const sessionsFile = process.env.SESSIONS_FILE || "./sessions.json";
   const sessions = loadSessions(sessionsFile);
+  await commandHandler.init(sessions);
 
   if (!fs.existsSync(".auth")) {
     fs.mkdirSync(".auth", { recursive: true });
