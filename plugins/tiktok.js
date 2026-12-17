@@ -84,11 +84,11 @@ export default {
       print("error", "TikTok error:" + e.message);
       if (e.message.includes("No results found")) {
         return await sock.sendMessage(chatID, {
-          text: "No results found for this URL.",
+          text: "No results found for this URL. Try tiktok2 instead.",
         });
       }
       await sock.sendMessage(chatID, {
-        text: "Failed to download TikTok content.",
+        text: "Failed to download TikTok content. Try tiktok2 instead.",
       });
     }
   },

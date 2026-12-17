@@ -85,11 +85,11 @@ export default {
       print("error", "Instagram error:" + e.message);
       if (e.message.includes("No results found")) {
         return await sock.sendMessage(chatID, {
-          text: "No results found for this URL.",
+          text: "No results found for this URL. Try insta2 instead.",
         });
       }
       await sock.sendMessage(chatID, {
-        text: "Failed to download Instagram content.",
+        text: "Failed to download Instagram content. Try insta2 instead.",
       });
     }
   },

@@ -37,7 +37,7 @@ export default {
       });
     } catch (error) {
       print("error", error);
-      await sock.sendMessage(chatID, { text: "Failed to download video" });
+      await sock.sendMessage(chatID, { text: "Failed to download video. Try tiktok instead." });
     }
   },
 };
