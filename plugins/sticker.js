@@ -1,6 +1,7 @@
 import { Sticker, StickerTypes } from "wa-sticker-formatter";
 import { proto } from "zapo-js";
 import { fetchBuffer } from "../lib/index.js";
+import { MAX_STICKER_BYTES } from "../lib/ffmpeg.js";
 import id from "../lib/id.js";
 import normaliseJidToPN from "../lib/normaliseJidToPN.js";
 
@@ -91,10 +92,12 @@ export default {
         type: StickerTypes.CROPPED,
         id,
         quality: 50,
+        fps: 12,
+        maxSize: MAX_STICKER_BYTES,
         maxDuration: 5,
       }).build();
 
-      if (sticker.length > 500 * 1024) {
+      if (sticker.length > MAX_STICKER_BYTES) {
         return sock.sendMessage(chatID, {
           text: "Sticker is too large to send.",
         });
