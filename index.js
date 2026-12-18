@@ -165,7 +165,36 @@ function createSessionLifecycle({ client, store, whatsapp, log, ctx }) {
             const credentials = client.getCredentials();
             const user = credentials?.meLid || credentials?.meJid;
             if (user) {
-              await whatsapp.sendMessage(user, { text, linkPreview: true });
+              const imageBuffer = fs.readFileSync("./assets/bocchi.jpg");
+              const { imageMessage } = await whatsapp.prepareWAMessageMedia({
+                image: imageBuffer,
+                mimetype: "image/jpeg",
+              });
+              await whatsapp.sendMessage(user, {
+                interactiveMessage: {
+                  header: { hasMediaAttachment: true, imageMessage },
+                  body: { text },
+                  nativeFlowMessage: {
+                    buttons: [
+                      {
+                        name: "quick_reply",
+                        buttonParamsJson: JSON.stringify({
+                          display_text: "Menu",
+                          id: "menu",
+                        }),
+                      },
+                      {
+                        name: "cta_url",
+                        buttonParamsJson: JSON.stringify({
+                          display_text: "Support",
+                          url: "https://t.me/mellowmd",
+                        }),
+                      },
+                    ],
+                    messageVersion: 1,
+                  },
+                },
+              });
             }
           }
         } catch (error) {
