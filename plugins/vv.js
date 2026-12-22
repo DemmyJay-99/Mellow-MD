@@ -1,6 +1,37 @@
 import { explicitLog, print } from "../lib/log.js";
 import { getMedia, getMessage } from "../lib/store.js";
 
+function unwrapMessage(message) {
+  let current = message;
+  let wrappedViewOnce = false;
+  for (let i = 0; current && i < 8; i += 1) {
+    if (current.viewOnceMessage || current.viewOnceMessageV2 || current.viewOnceMessageV2Extension) {
+      wrappedViewOnce = true;
+    }
+    const next =
+      current.ephemeralMessage?.message ||
+      current.viewOnceMessage?.message ||
+      current.viewOnceMessageV2?.message ||
+      current.viewOnceMessageV2Extension?.message ||
+      current.documentWithCaptionMessage?.message ||
+      current.associatedChildMessage?.message ||
+      current.groupStatusMessageV2?.message ||
+      current.deviceSentMessage?.message;
+    if (!next) break;
+    current = next;
+  }
+  return { message: current, wrappedViewOnce };
+}
+
+function parseRawMessage(rawMessage) {
+  if (!rawMessage) return null;
+  try {
+    return JSON.parse(rawMessage);
+  } catch {
+    return null;
+  }
+}
+
 export default {
   name: "vv",
   description: "Reveal a quoted view-once media",
@@ -14,24 +45,39 @@ export default {
           text: "Reply to a view-once message with .vv",
         });
       }
-      const viewOnceText = quotedMessage.message?.extendedTextMessage?.text;
-      if (viewOnceText) {
-        return sock.sendMessage(chatID, {
-          text: viewOnceText,
-        });
-      }
-      let actualMessage = quotedMessage;
 
-      if (quotedMessage?.viewOnceMessage?.message) {
-        actualMessage = quotedMessage.viewOnceMessage.message;
-      } else if (quotedMessage?.viewOnceMessageV2?.message) {
-        actualMessage = quotedMessage.viewOnceMessageV2.message;
-      } else if (quotedMessage?.viewOnceMessageV2Extension?.message) {
-        actualMessage = quotedMessage.viewOnceMessageV2Extension.message;
+      const quotedId = ctxInfo?.stanzaId;
+      const stored = quotedId ? await getMessage(sock.sessionId || "default", quotedId) : null;
+      const storedMessage = parseRawMessage(stored?.rawMessage);
+      const quoted = unwrapMessage(quotedMessage);
+      const saved = unwrapMessage(storedMessage);
+
+      const isViewOnceText = Boolean(
+        (quoted.wrappedViewOnce && (quoted.message?.conversation || quoted.message?.extendedTextMessage)) ||
+        quoted.message?.extendedTextMessage?.viewOnce ||
+        (saved.wrappedViewOnce && (saved.message?.conversation || saved.message?.extendedTextMessage)) ||
+        saved.message?.extendedTextMessage?.viewOnce,
+      );
+
+      if (isViewOnceText) {
+        const text =
+          quoted.message?.conversation ||
+          quoted.message?.extendedTextMessage?.text ||
+          saved.message?.conversation ||
+          saved.message?.extendedTextMessage?.text ||
+          stored?.content;
+
+        if (text) {
+          const target = args[0] === "me" ? botID : chatID;
+          return sock.sendMessage(target, {
+            text,
+          });
+        }
       }
 
-      const mediaType = Object.keys(actualMessage)[0];
-      const media = actualMessage[mediaType];
+      const actualMessage = quoted.message;
+      const mediaType = Object.keys(actualMessage || {})[0];
+      const media = actualMessage?.[mediaType];
 
       if (!media?.viewOnce) {
         return sock.sendMessage(chatID, {
@@ -39,8 +85,6 @@ export default {
         });
       }
 
-      const quotedId = ctxInfo?.stanzaId;
-      const stored = quotedId ? await getMessage(sock.sessionId || "default", quotedId) : null;
       const storedMedia = stored ? await getMedia(stored) : null;
 
       let type = mediaType.replace("Message", "").toLowerCase();
@@ -86,7 +130,7 @@ export default {
       await sock.sendMessage(chatID, sendObject);
     } catch (err) {
       print("error", "vv error:", err);
-      explicitLog(quotedMessage)
+      explicitLog(quotedMessage);
       sock.sendMessage(chatID, {
         text: "Failed to reveal view-once.",
       });
