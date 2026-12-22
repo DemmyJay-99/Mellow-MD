@@ -88,7 +88,7 @@ export default {
       print("error", "vv error:", err);
       explicitLog(quotedMessage)
       sock.sendMessage(chatID, {
-        text: "❌ Failed to reveal view-once.",
+        text: "Failed to reveal view-once.",
       });
     }
   },
