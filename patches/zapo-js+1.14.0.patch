@@ -1,0 +1,119 @@
+diff --git a/node_modules/zapo-js/dist/esm/protocol/browser.js b/node_modules/zapo-js/dist/esm/protocol/browser.js
+index eb7afb0..0f0cf6a 100644
+--- a/node_modules/zapo-js/dist/esm/protocol/browser.js
++++ b/node_modules/zapo-js/dist/esm/protocol/browser.js
+@@ -43,13 +43,20 @@ const BROWSER_TO_DISPLAY_NAME = {
+  * pairing `link_code` stanza. Unknown inputs fall back to `OTHER_WEB_CLIENT`.
+  */
+ export function getWaCompanionPlatformId(browser) {
+-    return (BROWSER_TO_PLATFORM_ID[browser.trim().toLowerCase()] ??
+-        WA_COMPANION_PLATFORM_IDS.OTHER_WEB_CLIENT);
++    const normalized = browser.trim().toLowerCase();
++    if (normalized === 'android' || normalized === 'android phone') {
++        return WA_COMPANION_PLATFORM_IDS.CHROME;
++    }
++    return BROWSER_TO_PLATFORM_ID[normalized] ?? WA_COMPANION_PLATFORM_IDS.OTHER_WEB_CLIENT;
+ }
+ /**
+  * Returns the human-readable browser name advertised during pairing.
+  * Unknown inputs are echoed back unchanged.
+  */
+ export function getWaBrowserDisplayName(browser) {
+-    return BROWSER_TO_DISPLAY_NAME[browser.trim().toLowerCase()] ?? browser;
++    const normalized = browser.trim().toLowerCase();
++    if (normalized === 'android' || normalized === 'android phone') {
++        return 'Chrome';
++    }
++    return BROWSER_TO_DISPLAY_NAME[normalized] ?? browser;
+ }
+diff --git a/node_modules/zapo-js/dist/esm/transport/noise/WaClientPayload.js b/node_modules/zapo-js/dist/esm/transport/noise/WaClientPayload.js
+index 97bcc4d..7ffa9fc 100644
+--- a/node_modules/zapo-js/dist/esm/transport/noise/WaClientPayload.js
++++ b/node_modules/zapo-js/dist/esm/transport/noise/WaClientPayload.js
+@@ -38,6 +38,12 @@ function resolveLocale() {
+ function defaultWebSubPlatform() {
+     return proto.ClientPayload.WebInfo.WebSubPlatform.WEB_BROWSER;
+ }
++function isAndroidCompanion(config) {
++    return (
++        typeof config?.deviceBrowser === 'string' &&
++        config.deviceBrowser.trim().toLowerCase().includes('android')
++    );
++}
+ export function resolveDevicePropsPlatformType(deviceBrowser) {
+     const normalized = deviceBrowser?.trim().toLowerCase();
+     switch (normalized) {
+@@ -58,6 +64,9 @@ export function resolveDevicePropsPlatformType(deviceBrowser) {
+             return proto.DeviceProps.PlatformType.DESKTOP;
+         case 'ipad':
+             return proto.DeviceProps.PlatformType.IPAD;
++        case 'android':
++        case 'android phone':
++            return proto.DeviceProps.PlatformType.ANDROID_PHONE;
+         case 'tablet':
+         case 'android tablet':
+             return proto.DeviceProps.PlatformType.ANDROID_TABLET;
+@@ -71,11 +80,13 @@ export function resolveDevicePropsPlatformType(deviceBrowser) {
+             return proto.DeviceProps.PlatformType.UNKNOWN;
+     }
+ }
+-function defaultUserAgent(versionBase, version) {
++function defaultUserAgent(versionBase, version, android = false) {
+     const { primary, secondary, tertiary, quaternary, quinary } = version ?? parseVersion(versionBase);
+     const locale = resolveLocale();
+     return {
+-        platform: proto.ClientPayload.UserAgent.Platform.WEB,
++        platform: android
++            ? proto.ClientPayload.UserAgent.Platform.ANDROID
++            : proto.ClientPayload.UserAgent.Platform.WEB,
+         releaseChannel: proto.ClientPayload.UserAgent.ReleaseChannel.RELEASE,
+         appVersion: {
+             primary,
+@@ -120,7 +131,9 @@ function defaultDeviceProps(config) {
+     return proto.DeviceProps.encode({
+         os: config.deviceOsDisplayName ?? process.platform,
+         version: parseOsVersion(config.deviceOsVersion ?? getRuntimeOsVersion()),
+-        platformType: resolveDevicePropsPlatformType(config.deviceBrowser),
++        platformType: isAndroidCompanion(config)
++            ? proto.DeviceProps.PlatformType.CHROME
++            : resolveDevicePropsPlatformType(config.deviceBrowser),
+         requireFullSync: config.requireFullSync === true,
+         historySyncConfig: {
+             storageQuotaMb: 114149,
+@@ -141,17 +154,21 @@ function defaultDeviceProps(config) {
+         }
+     }).finish();
+ }
+-function buildCommonPayload(config, defaultPull, version) {
++function buildCommonPayload(config, defaultPull, version, android = isAndroidCompanion(config)) {
+     const versionBase = config.versionBase ?? WA_VERSION;
+     return {
+         passive: config.passive === true,
+         pull: config.pull ?? defaultPull,
+         connectType: proto.ClientPayload.ConnectType.WIFI_UNKNOWN,
+         connectReason: proto.ClientPayload.ConnectReason.USER_ACTIVATED,
+-        userAgent: config.userAgent ?? defaultUserAgent(versionBase, version),
+-        webInfo: config.webInfo ?? {
+-            webSubPlatform: defaultWebSubPlatform()
+-        }
++        userAgent: config.userAgent ?? defaultUserAgent(versionBase, version, android),
++        ...(android
++            ? {}
++            : {
++                  webInfo: config.webInfo ?? {
++                      webSubPlatform: defaultWebSubPlatform()
++                  }
++              })
+     };
+ }
+ export function buildLoginPayload(config) {
+@@ -179,7 +196,8 @@ export function buildRegistrationPayload(config) {
+     }
+     const versionBase = config.versionBase ?? WA_VERSION;
+     const version = parseVersion(versionBase);
+-    const common = buildCommonPayload(config, false, version);
++    // Register as a standard web companion; Android user-agent is login-only.
++    const common = buildCommonPayload(config, false, version, false);
+     const devicePairingData = {
+         buildHash: config.buildHash ?? md5Bytes(versionBase),
+         deviceProps: config.deviceProps ?? defaultDeviceProps(config),

@@ -3207,7 +3207,7 @@ yt-search@^2.13.1:
     minimist "~1.2.5"
     node-fzf "~0.14.0"
 
-zapo-js@^1.12.2:
-  version "1.12.2"
-  resolved "https://registry.yarnpkg.com/zapo-js/-/zapo-js-1.12.2.tgz#e9f84406a97fae1ef7db891de65229dcbfb7e74f"
-  integrity sha512-htasajNbxzCcoZUp308ounK4EGQlS4bM0Cv6VogbdL91kGN+B4aNiepda6FCc7PyOessAv9Fc9zT3tlbbJg9qw==
+zapo-js@^1.14.0:
+  version "1.14.0"
+  resolved "https://registry.yarnpkg.com/zapo-js/-/zapo-js-1.14.0.tgz#a2e53c6df84a7ebd1015c87aff7b50899a7cd521"
+  integrity sha512-Jj9Ar7041KyXH4/13PPd3xy++2znEmAAOe2udUEtFbEb43Tl41IWVcPCARpofEnq+b2B4psG52np6Opuvw5ZFQ==

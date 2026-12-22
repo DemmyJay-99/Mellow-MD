@@ -60,6 +60,9 @@ async function createSession(session, logger) {
     {
       store,
       sessionId: STORE_NAMESPACE,
+      deviceBrowser: "android",
+      deviceOsDisplayName: "Android",
+      deviceOsVersion: "14",
       connectTimeoutMs: 15_000,
       nodeQueryTimeoutMs: 30_000,
       media: {
@@ -125,7 +128,6 @@ function createSessionLifecycle({ client, store, whatsapp, log, ctx }) {
       }
     }),
   );
-
   let hasConnected = false;
   let reconnectTimer = null;
 
