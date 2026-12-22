@@ -1,9 +1,9 @@
 import { Sticker, StickerTypes } from "wa-sticker-formatter";
-import { proto } from "zapo-js";
 import { fetchBuffer } from "../lib/index.js";
 import { MAX_STICKER_BYTES } from "../lib/ffmpeg.js";
 import id from "../lib/id.js";
 import normaliseJidToPN from "../lib/normaliseJidToPN.js";
+import { getMessage } from "../lib/store.js";
 
 function unwrapMessage(message) {
   while (message && typeof message === "object") {
@@ -50,11 +50,11 @@ async function resolveReplyChain(sock, { chatID, ctxInfo, msg, quotedMessage }) 
   if (chain?.jid || !ctxInfo?.stanzaId) return chain;
 
   try {
-    const cached = await sock.messages?.getById(ctxInfo.stanzaId);
-    if (!cached?.messageBytes?.length) return chain;
-    if (cached.threadJid !== chatID && cached.threadJid !== msg?.key?.remoteJidAlt) return chain;
+    const stored = await getMessage(sock.sessionId || "default", ctxInfo.stanzaId);
+    if (!stored?.rawMessage) return chain;
+    if (stored.jid !== chatID && stored.jid !== msg?.key?.remoteJidAlt) return chain;
 
-    const reply = proto.Message.decode(cached.messageBytes);
+    const reply = JSON.parse(stored.rawMessage);
     return getReplyChainFromQuoted(reply) ?? chain;
   } catch {
     return chain;
