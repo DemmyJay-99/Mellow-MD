@@ -4,8 +4,18 @@ import { print } from "../lib/log.js";
 
 const MAX_TRACKS = 10;
 const RANGE_PATTERN = /^(\d+)(?:-(\d+))?$/;
-const USAGE =
-  "soundcloud <SoundCloud URL> [range] - e.g. .sc <playlist URL> 11-20, or reply .sc 11-20 to a SoundCloud link";
+const USAGE = [
+  ".sc <SoundCloud URL> [range]",
+  "Reply to a SoundCloud link with .sc [range]",
+  "",
+  "Examples:",
+  ".sc <url> 1-5",
+  ".sc <url> 11-20",
+  "Reply .sc 5 to send track 5",
+  "",
+  "Default: 1-10",
+  "Max 10 tracks per request",
+].join("\n");
 const HOSTS = ["soundcloud.com", "snd.sc"];
 
 function parseRange(args) {
@@ -46,7 +56,7 @@ export default {
     const url = findUrl(...args, quotedSource);
 
     if (!url) {
-      await sock.sendMessage(chatID, { text: `Usage: ${USAGE}` });
+      await sock.sendMessage(chatID, { text: `Usage:\n${USAGE}` });
       return;
     }
 
