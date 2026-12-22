@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileTypeFromBuffer } from "file-type";
 import { print } from "../lib/log.js";
+import { sendCommandFallback } from "../lib/command-fallback.js";
 
 export default {
   name: "insta",
@@ -11,7 +12,7 @@ export default {
   usage: "insta <Insta URL> (or reply to a message with the URL)",
   aliases: ["ig", "igdl"],
   execute: async ({ sock, args, ...mellow }) => {
-    const { quotedMessage, quotedMessageText, chatID, quotedLink } = mellow;
+    const { quotedMessage, quotedMessageText, chatID, quotedLink, senderID, isFallback } = mellow;
     let url;
     if (args[0]) {
       url = args[0];
@@ -83,13 +84,15 @@ export default {
       await fs.promises.rm(dir, { recursive: true });
     } catch (e) {
       print("error", "Instagram error:" + e.message);
-      if (e.message.includes("No results found")) {
-        return await sock.sendMessage(chatID, {
-          text: "No results found for this URL. Try insta2 instead.",
-        });
-      }
-      await sock.sendMessage(chatID, {
-        text: "Failed to download Instagram content. Try insta2 instead.",
+      const text = e.message.includes("No results found")
+        ? "No results found for this URL."
+        : "Failed to download Instagram content.";
+      await sendCommandFallback(sock, chatID, {
+        command: "insta",
+        url,
+        text,
+        requester: senderID,
+        isFallback,
       });
     }
   },

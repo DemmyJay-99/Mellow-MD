@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import { fileTypeFromBuffer } from "file-type";
 import { print } from "../lib/log.js";
+import { sendCommandFallback } from "../lib/command-fallback.js";
 
 export default {
   name: "tiktok",
@@ -11,7 +12,7 @@ export default {
   usage: "tiktok <TikTok URL> (or reply to a message with the URL)",
   aliases: ["tt", "tiktokdl", "tiktokdownload", "ttdl"],
   execute: async ({ sock, args, ...mellow }) => {
-    const { quotedMessage, quotedMessageText, chatID, quotedLink } = mellow;
+    const { quotedMessage, quotedMessageText, chatID, quotedLink, senderID, isFallback } = mellow;
     let url;
     if (args[0]) {
       url = args[0];
@@ -82,13 +83,15 @@ export default {
       await fs.promises.rm(dir, { recursive: true });
     } catch (e) {
       print("error", "TikTok error:" + e.message);
-      if (e.message.includes("No results found")) {
-        return await sock.sendMessage(chatID, {
-          text: "No results found for this URL. Try tiktok2 instead.",
-        });
-      }
-      await sock.sendMessage(chatID, {
-        text: "Failed to download TikTok content. Try tiktok2 instead.",
+      const text = e.message.includes("No results found")
+        ? "No results found for this URL."
+        : "Failed to download TikTok content.";
+      await sendCommandFallback(sock, chatID, {
+        command: "tiktok",
+        url,
+        text,
+        requester: senderID,
+        isFallback,
       });
     }
   },

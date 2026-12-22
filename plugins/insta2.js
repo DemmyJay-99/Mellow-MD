@@ -1,5 +1,6 @@
 import { ytVideo } from "../lib/yt.js";
 import { print } from "../lib/log.js";
+import { sendCommandFallback } from "../lib/command-fallback.js";
 
 export default {
   name: "insta2",
@@ -8,7 +9,7 @@ export default {
   description: "Download Instagram videos with this command if insta command is not working",
   usage: "insta2 <Instagram URL> (or reply to a message with the URL)",
   execute: async ({ sock, args, ...mellow }) => {
-    const { quotedMessage, quotedMessageText, chatID, quotedLink } = mellow;
+    const { quotedMessage, quotedMessageText, chatID, quotedLink, senderID, isFallback } = mellow;
     let url;
     if (args[0]) {
       url = args[0];
@@ -22,8 +23,7 @@ export default {
       return;
     }
     function isInstagramUrl(url) {
-      const instagramRegex =
-        /(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:p|reel|reels|tv)\/([^/?#&]+)/i;
+      const instagramRegex = /(?:https?:\/\/)?(?:www\.)?instagram\.com\/(?:p|reel|reels|tv)\/([^/?#&]+)/i;
       return instagramRegex.test(url);
     }
     if (!isInstagramUrl(url)) {
@@ -37,7 +37,13 @@ export default {
       });
     } catch (error) {
       print("error", error);
-      await sock.sendMessage(chatID, { text: "Failed to download video. Try insta instead." });
+      await sendCommandFallback(sock, chatID, {
+        command: "insta2",
+        url,
+        text: "Failed to download video.",
+        requester: senderID,
+        isFallback,
+      });
     }
   },
 };

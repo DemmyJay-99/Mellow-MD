@@ -1,5 +1,6 @@
 import { ytVideo } from "../lib/yt.js";
 import { print } from "../lib/log.js";
+import { sendCommandFallback } from "../lib/command-fallback.js";
 
 export default {
   name: "tiktok2",
@@ -8,7 +9,7 @@ export default {
   description: "Download Tiktok videos with this command if tiktok command is not working",
   usage: "tiktok2 <TikTok URL> (or reply to a message with the URL)",
   execute: async ({ sock, args, ...mellow }) => {
-    const { quotedMessage, quotedMessageText, chatID, quotedLink } = mellow;
+    const { quotedMessage, quotedMessageText, chatID, quotedLink, senderID, isFallback } = mellow;
     let url;
     if (args[0]) {
       url = args[0];
@@ -37,7 +38,13 @@ export default {
       });
     } catch (error) {
       print("error", error);
-      await sock.sendMessage(chatID, { text: "Failed to download video. Try tiktok instead." });
+      await sendCommandFallback(sock, chatID, {
+        command: "tiktok2",
+        url,
+        text: "Failed to download video.",
+        requester: senderID,
+        isFallback,
+      });
     }
   },
 };
