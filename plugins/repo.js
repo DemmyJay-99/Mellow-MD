@@ -3,18 +3,25 @@ export default {
   description: "Get the repository link of the bot",
   category: "Bot",
   usage: "repo",
-  execute: async ({ sock, msg }) => {
-    const remoteJid = msg.key.remoteJid;
-    const link = "Repo link: https://github.com/DemmyJay-99/Mellow-MD.git\n\nDon't forget to give a star to the repo";
-    await sock.sendMessage(remoteJid, {
-      text: link,
-      contextInfo: {
-        externalAdReply: {
-          title: "Mellow MD",
-          thumbnailUrl: "https://i.ibb.co/fVJQHczm/siGOdOA.jpg",
-          sourceUrl: "https://github.com/DemmyJay-99/Mellow-MD.git",
-          mediaType: 1,
-          renderLargerThumbnail: true,
+  execute: async ({ sock, chatID }) => {
+    const repoUrl = "https://github.com/DemmyJay-99/Mellow-MD";
+    await sock.sendMessage(chatID, {
+      interactiveMessage: {
+        body: {
+          text: `Repo link: ${repoUrl}\n\nDon't forget to give a star to the repo`,
+        },
+        footer: { text: "Mellow MD" },
+        nativeFlowMessage: {
+          buttons: [
+            {
+              name: "cta_url",
+              buttonParamsJson: JSON.stringify({
+                display_text: "GitHub",
+                url: repoUrl,
+              }),
+            },
+          ],
+          messageVersion: 1,
         },
       },
     });
