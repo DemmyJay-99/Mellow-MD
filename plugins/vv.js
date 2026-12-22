@@ -1,11 +1,13 @@
-import { print } from "../lib/log.js";
+import { explicitLog, print } from "../lib/log.js";
+import { getMedia, getMessage } from "../lib/store.js";
+
 export default {
   name: "vv",
   description: "Reveal a quoted view-once media",
   category: "Media",
   usage: "Reply to a view-once message with .vv || .vv me (to send to yourself)",
   execute: async ({ sock, args, ...mellow }) => {
-    const { chatID, quotedMessage, botID } = mellow;
+    const { chatID, quotedMessage, botID, ctxInfo } = mellow;
     try {
       if (!quotedMessage) {
         return sock.sendMessage(chatID, {
@@ -37,27 +39,43 @@ export default {
         });
       }
 
-      const type = mediaType.replace("Message", "").toLowerCase();
+      const quotedId = ctxInfo?.stanzaId;
+      const stored = quotedId ? await getMessage(sock.sessionId || "default", quotedId) : null;
+      const storedMedia = stored ? await getMedia(stored) : null;
 
-      const stream = await sock.downloadContentFromMessage(media, type);
+      let type = mediaType.replace("Message", "").toLowerCase();
+      let buffer;
+      let caption = media.caption || "";
+      let mimetype = media.mimetype || "audio/ogg; codecs=opus";
+      let ptt = media.ptt || false;
 
-      let buffer = Buffer.from([]);
-      for await (const chunk of stream) {
-        buffer = Buffer.concat([buffer, chunk]);
+      if (storedMedia) {
+        buffer = storedMedia;
+        type = stored.type || type;
+        caption = stored.content || caption;
+        mimetype = stored.mimetype || mimetype;
+        ptt = Boolean(stored.ptt);
+      } else {
+        const stream = await sock.downloadContentFromMessage(media, type);
+
+        buffer = Buffer.from([]);
+        for await (const chunk of stream) {
+          buffer = Buffer.concat([buffer, chunk]);
+        }
       }
 
       const sendObject = {};
 
       if (type === "image") {
         sendObject.image = buffer;
-        sendObject.caption = media.caption || "";
+        sendObject.caption = caption;
       } else if (type === "video") {
         sendObject.video = buffer;
-        sendObject.caption = media.caption || "";
+        sendObject.caption = caption;
       } else if (type === "audio") {
         sendObject.audio = buffer;
-        sendObject.mimetype = media.mimetype || "audio/ogg; codecs=opus";
-        sendObject.ptt = media.ptt || false;
+        sendObject.mimetype = mimetype;
+        sendObject.ptt = ptt;
       } else {
         sendObject.text = buffer;
         sendObject.fileName = "file";
@@ -68,6 +86,7 @@ export default {
       await sock.sendMessage(chatID, sendObject);
     } catch (err) {
       print("error", "vv error:", err);
+      explicitLog(quotedMessage)
       sock.sendMessage(chatID, {
         text: "❌ Failed to reveal view-once.",
       });
