@@ -16,6 +16,7 @@ import { startPairingHub } from "./express/pair.js";
 import { appendSession, loadSessions, removeSession, resolveAuthDb } from "./lib/sessions.js";
 import { chatThemePlugin } from "./lib/chat-theme.js";
 import { createMediaProcessor } from "@zapo-js/media-utils";
+import { closeStore, initStore, startStoreCleanup } from "./lib/store.js";
 
 const STORE_NAMESPACE = "default";
 
@@ -49,7 +50,7 @@ async function createSession(session, logger) {
       senderKey: "sqlite",
       appState: "sqlite",
       privacyToken: "sqlite",
-      messages: "sqlite",
+      messages: "memory",
       threads: "sqlite",
       contacts: "sqlite",
     },
@@ -236,6 +237,8 @@ function createSessionLifecycle({ client, store, whatsapp, log, ctx }) {
 const startBot = async () => {
   const sessionsFile = process.env.SESSIONS_FILE || "./sessions.json";
   const sessions = loadSessions(sessionsFile);
+  await initStore();
+  startStoreCleanup();
   await commandHandler.init(sessions);
 
   if (!fs.existsSync(".auth")) {
@@ -287,6 +290,13 @@ const startBot = async () => {
 
   await Promise.allSettled(prepared.map((entry) => entry.start()));
 };
+
+const shutdown = async () => {
+  await closeStore().catch(() => {});
+  process.exit(0);
+};
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);
 
 startBot().catch((error) => {
   print("error", "Failed to start bot:" + error.message);

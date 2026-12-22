@@ -23,7 +23,5 @@ baileys_store.db-wal
 baileys_store.db-shm
 yarn.lock
 .auth/
-# antidelete cache
-tmp/antidelete/
-data/antidelete.sqlite
-data/antidelete.sqlite-*
+# message store cache (media files; sqlite db covered by data/*.sqlite)
+tmp/store/
