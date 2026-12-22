@@ -4,7 +4,7 @@ export default {
   name: "disable",
   description: "Disable commands for group members",
   category: "Group",
-  usage: "disable [command ...]",
+  usage: "disable [command ...]\ndisable all - disable every regular command",
   ownerOnly: true,
   execute: async (context) => handleGroupPermissionCommand(context, false),
 };
