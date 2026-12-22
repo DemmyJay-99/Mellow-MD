@@ -8,6 +8,7 @@ import utc from "dayjs/plugin/utc.js";
 import timezone from "dayjs/plugin/timezone.js";
 import os from "os";
 import { readFileSync } from "fs";
+import smallCaps from "../lib/small-caps.js";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -25,7 +26,22 @@ export default {
       return;
     }
 
-    const categoryOrder = ["general", "utility", "downloaders", "fun", "owner", "ai", "group", "uncategorized"];
+    const categoryOrder = [
+      "general",
+      "utility",
+      "downloaders",
+      "media",
+      "fun",
+      "tools",
+      "owner",
+      "ai",
+      "group",
+      "bot",
+      "sudo",
+      "dev",
+      "vars",
+      "uncategorized",
+    ];
 
     const grouped = {};
     for (const c of cmds) {
@@ -43,24 +59,24 @@ export default {
       return ia - ib;
     });
 
-    const lines = [];
+    const fonts = getFonts();
+    const heading = (value) => transform(value, fonts["sansSerifBold"]);
+    const prefixes = process.env.PREFIX ? process.env.PREFIX.split(",") : config.prefix;
+    const rule = "────────────────────";
 
+    const sections = [];
     for (const category of sortedCategories) {
       const cmdsInCategory = grouped[category];
-
       cmdsInCategory.sort((a, b) => a.name.localeCompare(b.name));
 
-      lines.push(`┗━━━━━━━━━━━━━━`);
-      lines.push(`┏━━〔 ${category.toUpperCase()} 〕 `);
-
+      const sectionLines = [`╭────${smallCaps(category)}`];
       for (const c of cmdsInCategory) {
-        const prefix = process.env.PREFIX ? process.env.PREFIX.split(",")[0] : config.prefix;
-        lines.push(`┃  *${prefix[0]}${c.name}*`);
+        sectionLines.push(`│ ${smallCaps(c.name)}`);
       }
+      sectionLines.push("╰━━━━━━━━━━━━━━──⊷");
+      sections.push(sectionLines.join("\n"));
     }
 
-    const joinedText = lines.join("\n").toUpperCase();
-    const fonts = getFonts();
     const day = dayjs().format("dddd");
     const time = dayjs()
       .tz(process.env.TIMEZONE || "UTC")
@@ -69,7 +85,11 @@ export default {
     const uptime = process.uptime();
     const formattedSeconds = formatSeconds(uptime);
     const cores = os.cpus().length;
-    const cpuModel = os.cpus()[0].model;
+    const cpuModel =
+      os
+        .cpus()[0]
+        ?.model?.replace(/\s*\((?:R|TM)\)/gi, "")
+        .trim() || "Unknown";
     const getAvailableMem = () => {
       try {
         const line = readFileSync("/proc/meminfo", "utf8")
@@ -86,25 +106,27 @@ export default {
     const usedMem = gb(os.totalmem() - availMem);
     const botRamUsed = (process.memoryUsage().rss / 1024 / 1024).toFixed(2);
 
-    const text =
-      "```┏━━━『 MELLOW MD 』━━━\n" +
-      "┃★┏━━━━━━━━━━━━━━\n" +
-      `┃★┃Prefix: ${process.env.PREFIX || config.prefix}\n` +
-      `┃★┃User: ${pushname || "Unknown"}\n` +
-      `┃★┃Time: ${time}\n` +
-      `┃★┃Day: ${day}\n` +
-      `┃★┃Plugins: ${cmds.length}\n` +
-      `┃★┃Version: ${version}\n` +
-      `┃★┃Uptime: ${formattedSeconds}\n` +
-      `┃★┃CPU: ${cpuModel} (${cores} cores)\n` +
-      `┃★┃System RAM: ${usedMem} GB / ${totalMem} GB\n` +
-      `┃★┃Bot RAM: ${botRamUsed} MB\n` +
-      "┃★┗━━━━━━━━━━━━━━```\n" +
-      `${joinedText}\n` +
-      `┗━━━━━━━━━━━━━━`;
+    const header = [
+      rule,
+      " /\\_/\\",
+      `( o.o )  ${heading("MELLOW MD")}`,
+      ` > ^ <   ·  v${version}`,
+      rule,
+      `Prefix      : ${prefixes.join(" | ")}`,
+      `User        : ${pushname || "Unknown"}`,
+      `Time        : ${time}`,
+      `Day         : ${day}`,
+      `Plugins     : ${cmds.length}`,
+      `Version     : ${version}`,
+      `Uptime      : ${formattedSeconds}`,
+      `CPU         : ${cpuModel} (${cores} cores)`,
+      `System RAM  : ${usedMem} GB / ${totalMem} GB`,
+      `Bot RAM     : ${botRamUsed} MB`,
+      rule,
+    ].join("\n");
 
-    const styledText = transform(text, fonts["monospace"]);
+    const text = `\`\`\`\n${header}\n\`\`\`\n\n${sections.join("\n\n")}`;
 
-    await sock.sendMessage(chatID, { text: styledText });
+    await sock.sendMessage(chatID, { text });
   },
 };
