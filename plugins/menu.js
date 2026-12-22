@@ -127,6 +127,58 @@ export default {
 
     const text = `\`\`\`\n${header}\n\`\`\`\n\n${sections.join("\n\n")}`;
 
-    await sock.sendMessage(chatID, { text });
+    if (chatID.endsWith("@g.us")) {
+      await sock.sendMessage(chatID, {
+        listMessage: {
+          description: text,
+          buttonText: "Options",
+          listType: 1,
+          sections: [
+            {
+              title: "Commands",
+              rows: [
+                {
+                  title: "Help",
+                  description: "View command help",
+                  rowId: "help",
+                },
+                {
+                  title: "Repo",
+                  description: "View bot repository",
+                  rowId: "repo",
+                },
+              ],
+            },
+          ],
+          footerText: "Mellow MD",
+        },
+      });
+      return;
+    }
+
+    await sock.sendMessage(chatID, {
+      interactiveMessage: {
+        body: { text },
+        nativeFlowMessage: {
+          buttons: [
+            {
+              name: "quick_reply",
+              buttonParamsJson: JSON.stringify({
+                display_text: "Help",
+                id: "help",
+              }),
+            },
+            {
+              name: "cta_url",
+              buttonParamsJson: JSON.stringify({
+                display_text: "Support",
+                url: "https://t.me/mellowmd",
+              }),
+            },
+          ],
+          messageVersion: 1,
+        },
+      },
+    });
   },
 };
